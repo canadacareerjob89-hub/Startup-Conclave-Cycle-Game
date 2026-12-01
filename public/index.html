@@ -278,7 +278,7 @@ body{overflow:hidden;background:
     if (pane === 'qr' && AUTH_ON) {
       $('[data-qh]', el).textContent = 'Scan with your event pass';
       $('[data-qp]', el).textContent = 'Open your pass on your phone and scan this code.';
-      if (lastAuth && lastAuth.ok === false) f = ['wait', 'Sign-in service offline – retrying'];
+      if (lastAuth && lastAuth.ok === false) f = ['wait', 'Sign-in offline' + (lastAuth.message ? ': ' + String(lastAuth.message).slice(0, 38) : ' – retrying')];
       else if (S.claim[n]) f = ['wait', 'Signing in…'];
     }
     foot.className = 'st-foot ' + f[0]; foot.textContent = f[1];
