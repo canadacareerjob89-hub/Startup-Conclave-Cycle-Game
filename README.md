@@ -192,3 +192,9 @@ The hosted page runs the race and reads each bicycle's speed from the program. S
 are the hosted game's (Neon and the auth service). Needs Chrome or Edge on the same computer as the program; the browser may ask
 for permission to reach "other apps and services on this device" once. `--local-ui` opens the program's own screen instead.
 A different port: `--port 3001` and open the hosted game with `?bridge=http://localhost:3001`.
+
+**Default and `--local`:** `CyclingPowerChallenge.exe` now targets the hosted game `https://startup-conclave-cycle-game.vercel.app` by default,
+with no settings file. `SITE_URL` in `auth.env` or the environment points it elsewhere. `--local` runs the whole game from the program
+itself instead (event-pass sign-in then needs `auth.env` with the game secret).
+**Freeing a seat:** click **Leave this bicycle** on the player's panel on the TV, or press Ctrl+1 / Ctrl+2. The rider's session is ended
+(`quit`) and a fresh QR appears.

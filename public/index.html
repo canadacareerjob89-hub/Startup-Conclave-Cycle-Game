@@ -47,6 +47,8 @@ body{overflow:hidden;background:
 .sread{margin-top:10px;height:30px;padding:0 14px;border-radius:15px;display:inline-flex;align-items:center;font-size:14px;font-weight:700;background:rgba(0,0,0,.2);color:rgba(255,255,255,.8)}
 .sread.on{background:rgba(94,224,160,.22);color:#fff}
 .sread.off{background:rgba(255,138,92,.25);color:#fff}
+.leave{margin-top:18px;height:44px;padding:0 24px;border-radius:22px;font-size:16px;font-weight:700;color:#fff;background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);cursor:pointer;transition:background .2s}
+.leave:hover{background:rgba(255,255,255,.28)}
 .sdot{width:10px;height:10px;border-radius:50%;margin-left:2px;background:#f1b24a}
 .sdot.ok{background:#5ee0a0;box-shadow:0 0 0 4px rgba(94,224,160,.2)}
 .sdot.off{background:#ff8a5c;animation:blink 1.2s infinite}
@@ -236,7 +238,7 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
   fit(); addEventListener('resize', fit);
 
   /* ---------- state ---------- */
-  var S = { phase: 'lobby', seats: { 1: null, 2: null }, tok: { 1: {}, 2: {} }, count: 0, live: {}, out: {}, prev: {}, delta: {}, hadRace: false, frame: null, sensors: null, claim: {} };
+  var S = { phase: 'lobby', seats: { 1: null, 2: null }, tok: { 1: {}, 2: {} }, count: 0, live: {}, out: {}, prev: {}, delta: {}, hadRace: false, frame: null, sensors: null, claim: {}, left: {} };
   var AUTH_ON = false, lastAuth = null;   /* central sign-in: players arrive already logged in with their event pass */
   var T = {};
   function clearTimers() { Object.keys(T).forEach(function (k) { clearInterval(T[k]); clearTimeout(T[k]); delete T[k]; }); }
@@ -250,7 +252,7 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
       '<div class="panes">' +
         '<div class="pane" data-p="qr"><div class="qr-tile"><div class="qr" role="img" aria-label="Player 0' + n + ' sign-in code"></div></div>' +
           '<h3 data-qh>Scan to join</h3><p data-qp>Point your phone camera at the code.</p><div class="refresh"><i></i></div><a class="tablink" data-link target="_blank" rel="noopener" hidden>Open sign-in in a new tab</a></div>' +
-        '<div class="pane off" data-p="who"><span class="big-ring" data-av></span><div class="who-name" data-nm></div><h3 data-wh></h3><p data-wp></p></div>' +
+        '<div class="pane off" data-p="who"><span class="big-ring" data-av></span><div class="who-name" data-nm></div><h3 data-wh></h3><p data-wp></p><button type="button" class="leave" data-leave>Leave this bicycle</button></div>' +
         '<div class="pane off" data-p="res"><div class="res-eyebrow">Finished</div><div class="res-big"><span class="num" data-rw>0</span><small>kJ</small></div>' +
           '<p style="margin-top:4px">Energy this race</p><div class="res-tags" data-rt></div></div>' +
         '<div class="pane off" data-p="idle"><svg class="idle-ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="21" r="5"/><circle cx="25" cy="21" r="5"/><path d="M7 21 12 10h9m-9 0 5 11h8L21 10m0 0-1.5-3H17"/></svg>' +
@@ -348,6 +350,7 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
         $('.qr', el).innerHTML = q.createSvgTag({ cellSize: 4, margin: 0 });
       }
       if (S.phase !== 'lobby') return;                       /* players are only seated between races */
+      if (S.left[n] && S.left[n] > Date.now()) { S.seats[n] = null; return; }   /* just left: ignore a stale 'signed in' for a moment */
       var st = d.seats && d.seats[n];
       S.claim[n] = !!(st && st.status === 'claimed');
       if (st && st.status === 'confirmed' && st.user) {
@@ -357,6 +360,18 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
     });
     renderStations(); broadcast(); checkStart();
   }
+  /* a rider gives up their place (button on the panel, or Ctrl+1 / Ctrl+2): free the bicycle for the next person */
+  function leaveSeat(n) {
+    if (S.phase !== 'lobby' || !S.seats[n]) return;
+    S.left[n] = Date.now() + 4000; S.seats[n] = null; S.claim[n] = false;
+    if (AUTH_ON) post('/api/auth/leave', { seat: n }).catch(function () { /* the next poll shows the real state */ }).then(function () { if (typeof pollAuth === 'function') pollAuth(); });
+    else issue(n);
+    renderStations(); broadcast();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-leave]'); if (!b) return;
+    leaveSeat(b.closest('.station').classList.contains('s2') ? 2 : 1);
+  });
   function authRace(action, extra) {
     if (!AUTH_ON) return;
     post('/api/auth/race', Object.assign({ action: action }, extra || {})).catch(function () { /* the race goes on even if reporting fails */ });
@@ -590,6 +605,7 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
   addEventListener('keydown', function (e) {
     var k = e.key.toLowerCase();
     if (k === 'r' && (e.ctrlKey || DEMO)) return reset();
+    if (e.ctrlKey && (k === '1' || k === '2')) { e.preventDefault(); return leaveSeat(Number(k)); }
     if (!DEMO || k !== 'd' || S.phase !== 'lobby') return;
     S.seats[1] = { id: 'demo1', name: 'Riya Sharma', ready: false };
     S.seats[2] = { id: 'demo2', name: 'Dev Patel', ready: false };

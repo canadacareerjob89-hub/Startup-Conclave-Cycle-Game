@@ -183,6 +183,14 @@ const server = http.createServer(async (req, res) => {
         const done = await authRace(String(body.action || ""), body);
         return json(res, 200, { ok: true, bikes: done });
       }
+      if (url.pathname === "/api/auth/leave") {            // a rider gives up their place at a bicycle: end their session, show a fresh QR
+        const n = Number(body.seat);
+        if (!AUTH.on || (n !== 1 && n !== 2)) return json(res, 200, { ok: true, auth: AUTH.on });
+        const b = bikes[n];
+        if (b && b.sid) { b.ending = true; try { await authApi("POST", `/v1/sessions/${b.sid}/end`, { endReason: "quit" }); } catch (e) { if (e.status !== 409) alog(`bicycle ${n}: leave failed (${e.message})`); } }
+        reopen(n, "rider left");
+        return json(res, 200, { ok: true });
+      }
       if (url.pathname === "/api/register") {
         const id = clean(body.id, 40), name = clean(body.name);
         if (!id || name.length < 2) return json(res, 400, { ok: false, error: "id and name required" });
@@ -243,8 +251,10 @@ const server = http.createServer(async (req, res) => {
 const AUTH = { base: (process.env.AUTH_BASE_URL || "").replace(/\/+$/, ""), gameId: process.env.GAME_ID || process.env.CYCLING_GAME_ID || "", secret: process.env.GAME_SECRET || process.env.CYCLING_GAME_SECRET || "" };   // CYCLING_* names also accepted (shared servers)
 // SITE_URL (in auth.env or the environment) = the hosted game, e.g. https://your-project.vercel.app. Then this program is only the
 // hardware bridge: it reads the Pico, the browser opens the hosted game, and the hosted game takes the sensor data from here.
+// Start with --local to run the whole game from this program instead (it then needs auth.env for event-pass sign-in).
 // The hosted game does the sign-in itself (its own secret), so this program must not also open sign-in sessions.
-const SITE = (process.env.SITE_URL || "").replace(/\/+$/, "");
+const DEFAULT_SITE = "https://startup-conclave-cycle-game.vercel.app";     // the hosted game this program feeds by default
+const SITE = flag("local") ? "" : (process.env.SITE_URL || DEFAULT_SITE).replace(/\/+$/, "");   // --local = run the whole game here instead
 AUTH.on = !!(AUTH.base && AUTH.gameId && AUTH.secret) && !flag("no-auth") && (!SITE || flag("auth"));
 const bikes = { 1: null, 2: null };      // per bicycle: {sid, qr, expiresAt, status, user, racing, ...}
 // The auth service keeps a session (and its players "in a game") open until it is ended, so the ids of our open sessions are

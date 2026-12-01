@@ -21,9 +21,9 @@ your job is to find out what works and what does not.**
 2. **Test the inputs.** In Thonny run `pi\pico_sensor_test.py` and turn each wheel by hand. Both lines must change and count up.
 3. **Install the firmware.** Save `pico_main.py` on the Pico as `main.py`. In that file set `WHEEL_CIRCUMFERENCE` to the real wheel
    (metres) and `WHEEL_PULSES_PER_ROTATION` to the number of magnets. Close Thonny, unplug and replug the Pico.
-4. **Settings.** Copy `auth.env.example` to `auth.env` in this folder (no changes needed). It points the program at the hosted game,
-   `https://startup-conclave-cycle-game.vercel.app`. **No game secret is needed here**: sign-in is done by the hosted site.
-   The TV computer needs internet.
+4. **No settings file is needed.** The program already points at the hosted game, `https://startup-conclave-cycle-game.vercel.app`.
+   Sign-in is done by the hosted site, so there is **no game secret** on this computer. The TV computer needs internet, and so do the
+   players' phones (the QR opens the sign-in service on the internet; the venue Wi-Fi must allow it, or use mobile data).
 5. **Start the program.** In PowerShell, in this folder:
 
 ```
@@ -31,11 +31,11 @@ your job is to find out what works and what does not.**
 ```
 
    Allow the firewall prompt (private networks). The black window must say **Hosted game: https://...vercel.app** and
-   **reading the Pico on COMx**. Leave it open. Your browser opens the hosted game with `?bridge=...` in the address.
+   **reading the Pico on COMx**. Leave it open. Your browser then opens the **hosted game** (a `vercel.app` address, with `?bridge=...` at the end). If it opens an address starting with `http://10.` or `localhost` and not `vercel.app`, you are running an old copy of the program.
    **Use Chrome or Edge.** The first time, the browser may ask to "access other apps and services on this device": click **Allow**
    (that is how the web page reads the bikes from this program).
 6. **Check the TV.** Under each player name you should see `Wheel xx.x km/h` change when that wheel turns.
-7. **Sign in.** Scan the Player 01 QR with a registered test pass, then the Player 02 QR with a second one. The names appear.
+7. **Sign in.** (To free a seat, click **Leave this bicycle** on that player's panel, or press **Ctrl+1** / **Ctrl+2**.) Scan the Player 01 QR with a registered test pass, then the Player 02 QR with a second one. The names appear.
    The race starts by itself once **both** riders are signed in (it never starts with one).
 8. **Race and check:** the result shows on the TV and the leaderboard updates. Results are saved by the hosted game (database);
    `https://startup-conclave-cycle-game.vercel.app/api/export.csv` downloads every race as a spreadsheet.

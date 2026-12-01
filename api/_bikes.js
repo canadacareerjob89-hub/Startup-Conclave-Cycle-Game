@@ -111,4 +111,14 @@ async function race(action, b) {
   return done;
 }
 
-module.exports = { state, snapshot, race };
+// A rider gives up their place: end their session and let the next poll open a fresh one with a new QR.
+async function leave(n) {
+  const r = (await q("select * from cpc_bikes where n=$1", [n]))[0];
+  if (r && r.sid) {
+    try { await authApi("POST", `/v1/sessions/${r.sid}/end`, { endReason: "quit" }); }
+    catch (e) { if (e.status !== 409) log(`bicycle ${n}: leave failed (${e.message})`); }
+  }
+  await q("update cpc_bikes set sid=null, qr=null, status='starting', user_id=null, display_name=null, racing=false, lock_until=null where n=$1", [n]);
+}
+
+module.exports = { state, snapshot, race, leave };
