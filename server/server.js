@@ -573,9 +573,10 @@ setInterval(() => {
 
 // live readout so you can see the Pi is talking to us
 const fmt = (r) => (r ? `${(+r.speed || 0).toFixed(1).padStart(5)} km/h ${String(Math.round(+r.cadence || 0)).padStart(3)} rpm${r.power !== undefined ? ` ${Math.round(r.power)} W` : ""}` : "   no data   ");
-let lastCount = 0;
+let lastCount = 0, warnedNoSerial = false;
 setInterval(() => {
   const n = stats.msgs - lastCount; lastCount = stats.msgs;
+  if (!stats.lastAt && !SERIAL && !SERIAL_CMD && !warnedNoSerial && process.uptime() > 8) { warnedNoSerial = true; console.log("\n  ! No sensor data is arriving. If a Pico is plugged in, close this window and start the program with:  CyclingPowerChallenge.exe --serial\n"); }
   if (!stats.lastAt) return;
   const age = (Date.now() - stats.lastAt) / 1000;
   const state = age > 3 ? `NO DATA FOR ${age.toFixed(0)}s` : `${(n / 3).toFixed(1)} msg/s`;

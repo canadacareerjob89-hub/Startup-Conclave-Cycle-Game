@@ -303,7 +303,15 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
       var el = $('.station.s' + n + ' [data-sread]'), r = S.sensors && S.sensors['r' + n];
       if (TEST) { el.textContent = 'Keyboard rider'; el.className = 'sread on'; return; }
       if (DEMO) { el.textContent = 'Demo rider'; el.className = 'sread on'; return; }
-      if (!S.sensors || !S.sensors.link) { el.textContent = 'No sensor data – is the Pico plugged in?'; el.className = 'sread off'; return; }
+      if (!S.sensors || !S.sensors.link) {
+        var sx = S.sensors || {};
+        el.textContent = sx.unreachable ? 'Cannot reach the program: is it running? Allow local network access in the browser'
+          : sx.serial === 'off' ? 'Program started without --serial: restart it with --serial'
+          : sx.serial === 'problem' ? 'USB problem: see the program window'
+          : sx.serial === 'disconnected' ? 'Pico unplugged'
+          : 'No sensor data: is the Pico plugged in and running main.py?';
+        el.className = 'sread off'; return;
+      }
       var sp = r ? +r.speed || 0 : 0, cd = r && r.cadence !== undefined ? ' · ' + Math.round(+r.cadence || 0) + ' rpm' : '';
       el.textContent = 'Wheel ' + sp.toFixed(1) + ' km/h' + cd + (sp > 0.5 ? '' : ' · pedal to test');
       el.className = 'sread ' + (sp > 0.5 ? 'on' : 'idle');
@@ -618,9 +626,9 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
   function pollBridge() {
     fetch(BRIDGE + '/api/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
       var age = d.lastDataMsAgo;
-      S.sensors = { link: age !== null && age !== undefined && age < 3000, r1: d.riders && d.riders[0], r2: d.riders && d.riders[1] };
+      S.sensors = { link: age !== null && age !== undefined && age < 3000, r1: d.riders && d.riders[0], r2: d.riders && d.riders[1], serial: d.serial && d.serial.status };
       renderSensors();
-    }).catch(function () { S.sensors = { link: false }; renderSensors(); });
+    }).catch(function () { S.sensors = { link: false, unreachable: true }; renderSensors(); });
   }
   if (BRIDGE && !DEMO) { pollBridge(); setInterval(pollBridge, 1000); }
 
