@@ -1,0 +1,7 @@
+{
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "cleanUrls": true,
+  "rewrites": [{ "source": "/api/export.csv", "destination": "/api/export" }],
+  "functions": { "api/**/*.js": { "maxDuration": 15 } }
+}

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Neon Sprint</title>
+  <meta name="description" content="Two-rider 60 second energy sprint, live from bike sensors." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="stage">
+    <canvas id="scene"></canvas>
+
+    <!-- ================= HUD ================= -->
+    <div id="hud">
+      <!-- Rider 1 (left) -->
+      <section class="rider-panel r1" data-rider="0">
+        <div class="rider-name"><span class="name">RIDER 1</span><span class="lead-badge">LEADING</span></div>
+        <div class="stat-label">SPEED</div>
+        <div class="stat-big"><span class="speed">0.0</span><small>km/h</small></div>
+        <div class="stat-row">
+          <div><div class="stat-label">POWER</div><div class="stat-mid"><span class="power">0</span><small>W</small></div></div>
+          <div><div class="stat-label">ENERGY</div><div class="stat-mid"><span class="energy">0.00</span><small>kJ</small></div></div>
+        </div>
+        <div class="signal">SIGNAL LOST</div>
+      </section>
+
+      <section class="rider-panel r2" data-rider="1">
+        <div class="rider-name"><span class="lead-badge">LEADING</span><span class="name">RIDER 2</span></div>
+        <div class="stat-label">SPEED</div>
+        <div class="stat-big"><span class="speed">0.0</span><small>km/h</small></div>
+        <div class="stat-row">
+          <div><div class="stat-label">ENERGY</div><div class="stat-mid"><span class="energy">0.00</span><small>kJ</small></div></div>
+          <div><div class="stat-label">POWER</div><div class="stat-mid"><span class="power">0</span><small>W</small></div></div>
+        </div>
+        <div class="signal">SIGNAL LOST</div>
+      </section>
+
+      <!-- Timer + energy race bars -->
+      <section id="top-center">
+        <div id="timer">01:00.00</div>
+        <div id="heat-label">60 SECOND ENERGY SPRINT</div>
+        <div class="race-bar r1"><span class="tag">R1</span><div class="track"><div class="fill"></div><div class="marker"></div></div></div>
+        <div class="race-bar r2"><span class="tag">R2</span><div class="track"><div class="fill"></div><div class="marker"></div></div></div>
+      </section>
+
+      <!-- Vertical power/energy meters -->
+      <section class="meter r1" data-rider="0">
+        <div class="meter-title">POWER BAR</div>
+        <div class="meter-body">
+          <div class="meter-fill"></div>
+          <canvas class="meter-wave"></canvas>
+          <div class="meter-ticks"></div>
+        </div>
+        <div class="meter-foot"><span class="cadence">0</span><small>RPM</small><div class="stat-label">CADENCE</div></div>
+      </section>
+      <section class="meter r2" data-rider="1">
+        <div class="meter-title">POWER BAR</div>
+        <div class="meter-body">
+          <div class="meter-fill"></div>
+          <canvas class="meter-wave"></canvas>
+          <div class="meter-ticks"></div>
+        </div>
+        <div class="meter-foot"><span class="cadence">0</span><small>RPM</small><div class="stat-label">CADENCE</div></div>
+      </section>
+
+      <div class="gap r1" data-rider="0">ENERGY GAP: <span>+0.00 kJ</span></div>
+      <div class="gap r2" data-rider="1">ENERGY GAP: <span>+0.00 kJ</span></div>
+
+      <div id="keys-hint"><span class="k1"><b>RIDER 1</b> <kbd>W</kbd> pedal · <kbd>L-Shift</kbd> sprint · <kbd>S</kbd> brake</span><span class="k2"><b>RIDER 2</b> <kbd>&uarr;</kbd> pedal · <kbd>R-Shift</kbd> sprint · <kbd>&darr;</kbd> brake</span></div>
+      <div id="source-pill"><i></i><span>DEMO DATA</span></div>
+    </div>
+
+    <!-- ================= Overlays ================= -->
+    <div id="overlay-idle" class="overlay show">
+      <div class="logo">NEON<b>SPRINT</b></div>
+      <div class="sub">60 SECONDS · HIGHEST ENERGY WINS</div>
+      <button id="btn-start" class="neon-btn">START RACE</button>
+      <div class="hint">SPACE start / restart · S settings · F fullscreen</div>
+    </div>
+
+    <div id="overlay-count" class="overlay"><div id="count-num">3</div></div>
+
+    <div id="overlay-final" class="overlay"><div class="final-text">FINAL 10 SECONDS!</div></div>
+
+    <div id="overlay-win" class="overlay">
+      <div class="win-kicker">WINNER</div>
+      <div id="win-name">RIDER 1</div>
+      <div class="win-stats">
+        <div class="ws r1"><div class="n">RIDER 1</div><div class="v"><span class="e">0.00</span> kJ</div><div class="d"><span class="avg">0</span> W avg · <span class="max">0</span> W peak · <span class="dist">0</span> m</div></div>
+        <div class="ws r2"><div class="n">RIDER 2</div><div class="v"><span class="e">0.00</span> kJ</div><div class="d"><span class="avg">0</span> W avg · <span class="max">0</span> W peak · <span class="dist">0</span> m</div></div>
+      </div>
+      <button id="btn-again" class="neon-btn">RACE AGAIN</button>
+    </div>
+
+    <!-- Settings -->
+    <div id="settings" class="hidden">
+      <h2>Settings</h2>
+      <label>Rider 1 name <input id="set-r1" maxlength="16" /></label>
+      <label>Rider 2 name <input id="set-r2" maxlength="16" /></label>
+      <label>Race length (seconds) <input id="set-dur" type="number" min="10" max="600" /></label>
+      <label>Data source
+        <select id="set-src">
+          <option value="demo">Demo (simulated riders)</option>
+          <option value="auto">Auto – live sensors, demo while waiting</option>
+          <option value="sse">Live – local server (/events)</option>
+          <option value="ws">Live – WebSocket URL</option>
+        </select>
+      </label>
+      <label id="row-url">Source URL <input id="set-url" placeholder="ws://raspberrypi.local:8765" /></label>
+      <label>Max power for full bar (W) <input id="set-pmax" type="number" min="100" max="2000" /></label>
+      <div class="btns">
+        <button id="set-save" class="neon-btn small">Save &amp; apply</button>
+        <button id="set-close" class="neon-btn small ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

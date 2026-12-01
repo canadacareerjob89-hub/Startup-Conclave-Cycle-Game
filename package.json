@@ -1,0 +1,19 @@
+{
+  "name": "cycling-power-challenge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cycling Power Challenge: registration, live race and leaderboard for two bikes with Raspberry Pi sensors",
+  "scripts": {
+    "start": "node server/server.js",
+    "build:exe": "node scripts/build-exe.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "postject": "^1.0.0-alpha.6"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.2"
+  }
+}

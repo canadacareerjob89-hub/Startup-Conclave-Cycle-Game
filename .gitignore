@@ -1,0 +1,17 @@
+node_modules/
+.vercel/
+.DS_Store
+__pycache__/
+dist/
+.cache/
+data/
+
+auth.env
+.env
+.env.*
+!auth.env.example
+handover/
+handover-signin/
+handover*.zip
+*.exe
+mains.py

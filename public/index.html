@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cycling Power Challenge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lobby/theme.css">
+<style>
+
+/* ============ TV stage: designed at 1920x1080, scaled to fit any screen ============ */
+html,body{height:100%}
+body{overflow:hidden;background:
+  radial-gradient(40% 50% at 0% 100%,rgba(246,176,0,.10),transparent 70%),
+  radial-gradient(40% 50% at 100% 100%,rgba(69,185,196,.12),transparent 70%),
+  linear-gradient(180deg,#f4f8fc,#e7eef6)}
+.stage{position:fixed;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%);transform-origin:center}
+
+/* ---------- header ---------- */
+.top{position:absolute;left:0;right:0;top:0;height:116px;padding:0 48px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;isolation:isolate}
+.top::before{content:"";position:absolute;z-index:-1;top:-100vh;bottom:0;left:-100vw;right:-100vw;background:#fff;box-shadow:0 14px 34px -22px rgba(15,29,64,.35)}
+.top::after{content:"";position:absolute;left:-100vw;right:-100vw;bottom:-5px;height:5px;background:linear-gradient(90deg,var(--orange),var(--gold) 35%,var(--teal2) 70%,var(--indigo2))}
+.top .main{height:70px;width:auto}
+.partners{display:flex;align-items:center;justify-content:flex-end;gap:30px}
+.partners img{width:auto}
+.partners i{width:1px;height:36px;background:var(--line)}
+.title{text-align:center}
+.title h1{font-size:40px;font-weight:800;letter-spacing:-.025em;line-height:1;color:var(--navy)}
+.title h1 span{color:var(--orange)}
+.phase{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:16px;font-weight:600;color:var(--muted)}
+.phase b{color:var(--navy);font-weight:800}
+
+/* ---------- player stations: solid colour blocks ---------- */
+.station{--c:var(--gold2);position:absolute;top:150px;width:404px;height:894px;border-radius:30px;overflow:hidden;color:#fff;padding:34px 34px 30px;display:flex;flex-direction:column;align-items:center;text-align:center;
+  box-shadow:0 30px 60px -30px rgba(15,29,64,.6)}
+.station.s1{left:48px;background:linear-gradient(165deg,#3442a8,#232c78 50%,#16205a)}
+.station.s2{right:48px;--c:#bff3f7;background:linear-gradient(165deg,#24a3b0,#1f8e9b 45%,#1a6098)}
+.station::before{content:"";position:absolute;right:-150px;bottom:-150px;width:420px;height:420px;border-radius:50%;border:2px solid rgba(255,255,255,.08);box-shadow:0 0 0 46px rgba(255,255,255,.03),inset 0 0 0 60px rgba(255,255,255,.025)}
+.station::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.12),transparent 35%);pointer-events:none}
+.station>*{position:relative;z-index:1}
+.chip{display:inline-flex;align-items:center;gap:9px;height:36px;padding:0 16px;border-radius:18px;font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:rgba(255,255,255,.14);color:#fff}
+.chip svg{width:22px;height:22px;fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.testpill{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);height:30px;padding:0 18px;border-radius:15px;display:flex;align-items:center;font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--navy);background:var(--gold2);white-space:nowrap}
+.tablink{margin-top:14px;font-size:15px;font-weight:700;color:#fff;text-decoration:underline;text-underline-offset:3px;opacity:.9}
+.sread{margin-top:10px;height:30px;padding:0 14px;border-radius:15px;display:inline-flex;align-items:center;font-size:14px;font-weight:700;background:rgba(0,0,0,.2);color:rgba(255,255,255,.8)}
+.sread.on{background:rgba(94,224,160,.22);color:#fff}
+.sread.off{background:rgba(255,138,92,.25);color:#fff}
+.sdot{width:10px;height:10px;border-radius:50%;margin-left:2px;background:#f1b24a}
+.sdot.ok{background:#5ee0a0;box-shadow:0 0 0 4px rgba(94,224,160,.2)}
+.sdot.off{background:#ff8a5c;animation:blink 1.2s infinite}
+.st-name{margin-top:14px;font-size:46px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.panes{position:relative;flex:1;width:100%;margin:18px 0 22px}
+.pane{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.pane.off{opacity:0;transform:translateY(12px);pointer-events:none}
+.qr-tile{width:300px;height:300px;padding:20px;border-radius:26px;background:#fff;box-shadow:0 26px 50px -24px rgba(0,0,0,.6)}
+.qr{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.qr svg{width:100%;height:auto;animation:qrin .6s var(--ease)}
+@keyframes qrin{from{opacity:0}}
+.pane h3{margin-top:30px;font-size:30px;font-weight:800;letter-spacing:-.02em}
+.pane p{margin-top:8px;font-size:18px;line-height:1.45;color:rgba(255,255,255,.82);max-width:320px}
+.refresh{width:180px;height:4px;margin-top:22px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}
+.refresh i{display:block;height:100%;background:var(--c);transform-origin:left;animation:drain 60s linear forwards}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.big-ring{padding:6px;border-radius:50%;background:rgba(255,255,255,.95);box-shadow:0 26px 50px -20px rgba(0,0,0,.6)}
+.big-ring .mono{--sz:200px;font-size:72px}
+.who-name{margin-top:26px;max-width:340px;font-size:34px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idle-ic{width:120px;height:120px;fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* result */
+.res-eyebrow{font-size:15px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--c)}
+.res-big{margin-top:6px;font-size:104px;font-weight:900;letter-spacing:-.05em;line-height:.95}
+.res-big small{font-size:34px;font-weight:700;color:rgba(255,255,255,.7);letter-spacing:0;margin-left:6px}
+.res-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:24px}
+.res-tags span{height:40px;padding:0 18px;border-radius:20px;display:inline-flex;align-items:center;font-size:16px;font-weight:700;background:rgba(255,255,255,.14)}
+.res-tags span.hl{background:var(--gold);color:var(--navy)}
+
+.st-foot{display:flex;align-items:center;gap:10px;height:48px;padding:0 22px;border-radius:24px;font-size:17px;font-weight:600;background:rgba(0,0,0,.18)}
+.st-foot::before{content:"";width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.6)}
+.st-foot.wait::before{animation:blink 1.6s infinite}
+.st-foot.ok::before{background:#5ee0a0}
+.st-foot.is-live::before{background:#ff6a3d;animation:blink .9s infinite}
+@keyframes blink{50%{opacity:.25}}
+
+/* ---------- leaderboard ---------- */
+.board{position:absolute;left:484px;top:150px;width:952px;height:894px;border-radius:30px;overflow:hidden;background:#fff;box-shadow:0 0 0 1px var(--line),var(--shadow)}
+.band{position:relative;height:446px;background:var(--band);color:#fff;overflow:hidden}
+.band::before{content:"";position:absolute;left:50%;top:150px;width:760px;height:420px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,212,92,.28),transparent)}
+.band-head{position:relative;display:flex;align-items:center;justify-content:space-between;padding:26px 36px 0}
+.band-head h2{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.band-head p{margin-top:2px;font-size:15px;font-weight:500;color:rgba(255,255,255,.7)}
+.sample{height:30px;padding:0 12px;border-radius:15px;display:inline-flex;align-items:center;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--navy);background:var(--gold2)}
+
+.podium{position:absolute;left:60px;right:60px;bottom:0;height:362px;display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:end;gap:14px}
+.slot{--hi:var(--silver-hi);--mid:var(--silver-mid);--lo:var(--silver-lo);--bh:100px;--av:96px;display:flex;flex-direction:column;align-items:center;min-width:0}
+.slot.k1{--hi:var(--gold-hi);--mid:var(--gold);--lo:var(--gold-lo);--bh:132px;--av:120px}
+.slot.k3{--hi:var(--bronze-hi);--mid:var(--orange);--lo:var(--bronze-lo);--bh:76px}
+.slot .who{display:flex;flex-direction:column;align-items:center;min-width:0;max-width:100%}
+.slot .ring{position:relative;padding:5px;border-radius:50%;background:linear-gradient(150deg,var(--hi),var(--mid) 55%,var(--lo));box-shadow:0 18px 30px -14px rgba(0,0,0,.6)}
+.slot .ring .mono{--sz:var(--av);box-shadow:0 0 0 3px #fff inset,inset 0 -8px 14px rgba(0,0,0,.18)}
+.slot.k1 .ring{box-shadow:0 0 60px -10px rgba(255,212,92,.9),0 18px 30px -14px rgba(0,0,0,.6)}
+.slot .ring .live{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);height:24px;padding:0 9px;font-size:10px;background:#fff}
+.slot .nm{margin-top:12px;max-width:100%;font-size:22px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.k1 .nm{font-size:26px}
+.slot .w{margin:2px 0 14px;font-size:24px;font-weight:800;color:var(--gold2)}
+.slot .w small{font-size:14px;font-weight:600;color:rgba(255,255,255,.65);margin-left:3px}
+.slot.open .ring{background:rgba(255,255,255,.18)}
+.slot.open .mono{background:rgba(255,255,255,.06);color:rgba(255,255,255,.5);box-shadow:none}
+.slot.open .nm{color:rgba(255,255,255,.55);font-weight:600}
+.slot.p1 .nm{color:var(--gold2)}.slot.p2 .nm{color:#9ff0f6}
+.block{position:relative;width:100%;height:var(--bh);border-radius:18px 18px 0 0;display:grid;place-items:center;
+  background:linear-gradient(180deg,var(--hi),var(--mid) 38%,var(--lo));box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -30px 40px -20px rgba(0,0,0,.25)}
+.block::before{content:"";position:absolute;left:10%;right:10%;top:8px;height:28%;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0))}
+.block b{position:relative;font-size:56px;font-weight:900;line-height:1;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.12),0 6px 18px rgba(0,0,0,.2)}
+.slot.k1 .block b{font-size:72px}
+.slot.k2 .block b{color:#5c6b8a;text-shadow:0 1px 0 rgba(255,255,255,.8)}
+
+.thead,.row{display:grid;grid-template-columns:76px 1fr 210px;align-items:center;padding:0 36px 0 16px}
+.thead{height:46px;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);background:var(--tint);border-bottom:1px solid var(--line)}
+.thead span:first-child{text-align:center}.thead span:last-child{text-align:right}
+.rows{list-style:none;height:402px;display:flex;flex-direction:column}
+.row{position:relative;flex:1;min-height:0;background:#fff;border-bottom:1px solid var(--line2)}
+.row:last-child{border-bottom:0}
+.row .rk{text-align:center;font-size:22px;font-weight:800;color:var(--faint)}
+.row .rider{display:flex;align-items:center;gap:16px;min-width:0}
+.row .mono{--sz:44px}
+.row .nm{font-size:22px;font-weight:700;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .tags{display:flex;align-items:center;gap:8px}
+.row .live{height:26px;padding:0 10px;font-size:11px}
+.row .pw{text-align:right;font-size:28px;font-weight:800;color:var(--navy);letter-spacing:-.02em}
+.row .pw small{font-size:15px;font-weight:600;color:var(--faint);margin-left:4px;letter-spacing:0}
+.row.p1{background:linear-gradient(90deg,#fff6d6,#fff 70%)}
+.row.p2{background:linear-gradient(90deg,#e2f6f8,#fff 70%)}
+.row.p1::before,.row.p2::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--gold)}
+.row.p2::before{background:var(--teal)}
+.row.open .mono{background:none;box-shadow:inset 0 0 0 2px var(--line)}
+.row.open .nm,.row.open .pw{color:#b7c0d6;font-weight:500}
+.row.pin{border-top:2px dashed var(--line)}
+
+/* ---------- the race (Neon Sprint) runs full screen on top of the lobby ---------- */
+.sprintframe{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:#05010f;opacity:0;transition:opacity .6s var(--ease)}
+.sprintframe.on{opacity:1}
+
+/* ---------- small screens: leaderboard only ---------- */
+@media (max-width:899px){
+  body{overflow:auto}
+  .stage{position:relative;left:auto;top:auto;width:auto;height:auto;transform:none!important;padding:0 0 40px}
+  .station{display:none}
+  .top{position:relative;height:auto;padding:16px;grid-template-columns:1fr;gap:12px;justify-items:center}
+  .partners{flex-wrap:wrap;justify-content:center;gap:16px}.partners i{display:none}.partners img{height:30px!important}.top .main{height:48px}
+  .title h1{font-size:26px}
+  .board{position:relative;left:auto;top:auto;width:auto;height:auto;margin:20px 12px 0}
+  .band{height:auto}.band-head{padding:20px 18px 0}.band-head h2{font-size:22px}
+  .podium{position:relative;left:auto;right:auto;height:auto;margin-top:24px;padding:0 10px;gap:8px}
+  .slot{--av:clamp(54px,16vw,90px);--bh:64px}.slot.k1{--av:clamp(68px,21vw,112px);--bh:90px}.slot.k3{--bh:48px}
+  .slot .nm{font-size:14px}.slot.k1 .nm{font-size:16px}.slot .w{font-size:16px}
+  .block b{font-size:34px}.slot.k1 .block b{font-size:44px}
+  .rows{height:auto}.row{min-height:58px}
+  .thead,.row{grid-template-columns:44px 1fr auto;padding:0 14px 0 6px}
+  .row .mono{--sz:34px}.row .nm{font-size:16px}.row .pw{font-size:19px}.row .rider{gap:10px}
+}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+
+  <header class="top">
+    <img class="main" src="logos/logo-2026.png" alt="Startup Conclave 2026">
+    <div class="title">
+      <h1>Cycling Power <span>Challenge</span></h1>
+          </div>
+    <div class="partners">
+      <img src="logos/logo-ssip.png" alt="SSIP" style="height:58px"><i></i>
+      <img src="logos/logo-education-dept.png" alt="Education Department, Government of Gujarat" style="height:50px"><i></i>
+      <img src="logos/logo-ihub.png" alt="i-Hub" style="height:42px"><i></i>
+      <img src="logos/logo-gks.jpg" alt="Gujarat Knowledge Society" style="height:58px">
+    </div>
+  </header>
+
+  <!-- Player 01 -->
+  <section class="station s1" data-seat="1" aria-label="Player 01 station"></section>
+
+  <!-- Leaderboard -->
+  <section class="board" aria-labelledby="lb-title">
+    <div class="band">
+      <div class="band-head">
+        <div><h2 id="lb-title">Leaderboard</h2><p>Best energy · Top 10</p></div>
+        <span class="sample" data-sample hidden>Sample data</span>
+      </div>
+      <div class="podium">
+        <div class="slot k2" data-slot="1"><div class="who"></div><div class="block"><b>2</b></div></div>
+        <div class="slot k1" data-slot="0"><div class="who"></div><div class="block"><b>1</b></div></div>
+        <div class="slot k3" data-slot="2"><div class="who"></div><div class="block"><b>3</b></div></div>
+      </div>
+    </div>
+    <div class="thead"><span>Rank</span><span>Rider</span><span>Best energy</span></div>
+    <ol class="rows" data-rows></ol>
+  </section>
+
+  <!-- Player 02 -->
+  <section class="station s2" data-seat="2" aria-label="Player 02 station"></section>
+
+  <div class="testpill" data-test hidden>Test mode · keyboard riders &nbsp;·&nbsp; Rider 1: W / Shift / S &nbsp;·&nbsp; Rider 2: &uarr; / Shift / &darr;</div>
+</div>
+
+<!-- qrcode-generator 1.4.4 (MIT), bundled so the page works offline -->
+<script src="vendor/qrcode.js"></script>
+<script src="lobby/bridge.js"></script>
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var QS = new URLSearchParams(location.search), DEMO = QS.get('demo') === '1';
+  /* test deployments (Vercel, or ?test=1): keyboard riders instead of bike sensors */
+  var SRC = QS.get('source') || (/\.vercel\.app$/.test(location.hostname) || QS.get('test') === '1' ? 'keys' : 'sse'), TEST = SRC === 'keys' && !DEMO;
+  var SOLO_GRACE = 10, WIN_HOLD = 9000, RESULT_HOLD = 12000;
+  var DURATION = Number(new URLSearchParams(location.search).get('duration')) || 60;
+
+  /* ---------- scale the stage ---------- */
+  var stage = $('#stage'), mq = matchMedia('(min-width:900px)'), scale = 1;
+  function fit() {
+    scale = mq.matches ? Math.min(innerWidth / 1920, innerHeight / 1080) : 1;
+    stage.style.transform = mq.matches ? 'translate(-50%,-50%) scale(' + scale + ')' : '';
+  }
+  fit(); addEventListener('resize', fit);
+
+  /* ---------- state ---------- */
+  var S = { phase: 'lobby', seats: { 1: null, 2: null }, tok: { 1: {}, 2: {} }, count: 0, live: {}, out: {}, prev: {}, delta: {}, hadRace: false, frame: null, sensors: null, claim: {} };
+  var AUTH_ON = false, lastAuth = null;   /* central sign-in: players arrive already logged in with their event pass */
+  var T = {};
+  function clearTimers() { Object.keys(T).forEach(function (k) { clearInterval(T[k]); clearTimeout(T[k]); delete T[k]; }); }
+
+  /* ---------- stations ---------- */
+  var BIKE = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="21" r="5"/><circle cx="25" cy="21" r="5"/><path d="M7 21 12 10h9m-9 0 5 11h8L21 10m0 0-1.5-3H17"/></svg>';
+  [1, 2].forEach(function (n) {
+    $('.station.s' + n).innerHTML =
+      '<span class="chip">' + BIKE + 'Bicycle 0' + n + '<i class="sdot" data-sdot title="Sensor link"></i></span><div class="st-name">Player 0' + n + '</div>' +
+      '<div class="sread" data-sread>Wheel sensor · waiting</div>' +
+      '<div class="panes">' +
+        '<div class="pane" data-p="qr"><div class="qr-tile"><div class="qr" role="img" aria-label="Player 0' + n + ' sign-in code"></div></div>' +
+          '<h3 data-qh>Scan to join</h3><p data-qp>Point your phone camera at the code.</p><div class="refresh"><i></i></div><a class="tablink" data-link target="_blank" rel="noopener" hidden>Open sign-in in a new tab</a></div>' +
+        '<div class="pane off" data-p="who"><span class="big-ring" data-av></span><div class="who-name" data-nm></div><h3 data-wh></h3><p data-wp></p></div>' +
+        '<div class="pane off" data-p="res"><div class="res-eyebrow">Finished</div><div class="res-big"><span class="num" data-rw>0</span><small>kJ</small></div>' +
+          '<p style="margin-top:4px">Energy this race</p><div class="res-tags" data-rt></div></div>' +
+        '<div class="pane off" data-p="idle"><svg class="idle-ic" viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="21" r="5"/><circle cx="25" cy="21" r="5"/><path d="M7 21 12 10h9m-9 0 5 11h8L21 10m0 0-1.5-3H17"/></svg>' +
+          '<h3 data-ih>Race in progress</h3><p data-ip>Scan to join when this race ends.</p></div>' +
+      '</div><div class="st-foot wait" data-foot>Waiting for player</div>';
+  });
+  function stationPane(n) {
+    var p = S.seats[n];
+    if (S.phase === 'lobby') return p ? 'who' : 'qr';
+    if (S.phase === 'results') return S.out[n] && !S.frame ? 'res' : 'idle';
+    return 'idle';
+  }
+  function renderStation(n) {
+    var el = $('.station.s' + n), p = S.seats[n], pane = stationPane(n), foot = $('[data-foot]', el);
+    Array.prototype.forEach.call(el.querySelectorAll('[data-p]'), function (x) { x.classList.toggle('off', x.getAttribute('data-p') !== pane); });
+    if (pane === 'who') {
+      var av = $('[data-av]', el);
+      if (av.dataset.id !== p.id) { av.dataset.id = p.id; av.innerHTML = CPC.mono(p.name); $('[data-nm]', el).textContent = p.name; }
+      $('[data-wh]', el).textContent = p.ready ? 'Ready to ride' : 'Get on the bike';
+      $('[data-wp]', el).textContent = p.ready ? 'Waiting for every rider to be ready.' : 'Adjust the seat, then tap Ready on your phone.';
+    }
+    if (pane === 'idle') {
+      var res = S.phase === 'results';
+      $('[data-ih]', el).textContent = res ? 'Next race soon' : 'Race in progress';
+      $('[data-ip]', el).textContent = res ? 'A new code appears here in a few seconds.' : 'Scan to join when this race ends.';
+    }
+    if (pane === 'res') {
+      var o = S.out[n];
+      CPC.tween($('[data-rw]', el), o.energy, 900, 2);
+      $('[data-rt]', el).innerHTML = o.noRide ? '<span>No ride recorded</span>' :
+        '<span>Leaderboard #' + o.rank + '</span><span>' + o.avg + ' W avg</span>' + (o.best ? '<span class="hl">Personal best</span>' : '') + (o.win ? '<span class="hl">Race winner</span>' : '');
+    }
+    var f = { qr: ['wait', 'Waiting for player'], idle: ['', S.phase === 'results' ? 'Next race soon' : 'Race in progress'], res: ['ok', S.out[n] && S.out[n].noRide ? 'Not recorded' : 'Result saved'] }[pane];
+    if (pane === 'who') f = p.ready ? ['ok', 'Ready'] : ['wait', 'Joined · ' + p.name.split(' ')[0]];
+    if (pane === 'qr' && T.grace && S.seats[n === 1 ? 2 : 1]) f = ['wait', 'Race starts in ' + S.count + 's · join now'];
+    if (pane === 'qr' && AUTH_ON) {
+      $('[data-qh]', el).textContent = 'Scan with your event pass';
+      $('[data-qp]', el).textContent = 'Open your pass on your phone and scan this code.';
+      if (lastAuth && lastAuth.ok === false) f = ['wait', 'Sign-in service offline – retrying'];
+      else if (S.claim[n]) f = ['wait', 'Signing in…'];
+    }
+    foot.className = 'st-foot ' + f[0]; foot.textContent = f[1];
+  }
+  function renderStations() { renderStation(1); renderStation(2); }
+  /* live reading from each bike's sensors, so a dead or unplugged input is obvious before the race */
+  function renderReadout() {
+    [1, 2].forEach(function (n) {
+      var el = $('.station.s' + n + ' [data-sread]'), r = S.sensors && S.sensors['r' + n];
+      if (TEST) { el.textContent = 'Keyboard rider'; el.className = 'sread on'; return; }
+      if (DEMO) { el.textContent = 'Demo rider'; el.className = 'sread on'; return; }
+      if (!S.sensors || !S.sensors.link) { el.textContent = 'No sensor data – is the Pico plugged in?'; el.className = 'sread off'; return; }
+      var sp = r ? +r.speed || 0 : 0, cd = r && r.cadence !== undefined ? ' · ' + Math.round(+r.cadence || 0) + ' rpm' : '';
+      el.textContent = 'Wheel ' + sp.toFixed(1) + ' km/h' + cd + (sp > 0.5 ? '' : ' · pedal to test');
+      el.className = 'sread ' + (sp > 0.5 ? 'on' : 'idle');
+    });
+  }
+  function renderSensors() {
+    renderReadout();
+    var ok = DEMO || TEST || (S.sensors && S.sensors.link);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sdot]'), function (d) {
+      d.className = 'sdot ' + (ok ? 'ok' : 'off'); d.title = ok ? 'Sensors connected' : 'Sensors offline – start cycle.py on the Raspberry Pi';
+    });
+  }
+
+  /* ---------- QR codes ---------- */
+  function token() { var a = crypto.getRandomValues(new Uint32Array(3)); return Array.from(a, function (n) { return n.toString(36); }).join('').slice(0, 12); }
+  /* phones cannot open "localhost": when the TV page is opened that way, QR codes use the venue network address */
+  var BASE = location.origin;
+  function findBase() {
+    var qs = new URLSearchParams(location.search).get('host');
+    if (qs) { BASE = location.protocol + '//' + qs; return Promise.resolve(); }
+    if (!/^(localhost|127\.|\[::1\])/.test(location.hostname)) return Promise.resolve();
+    return fetch('/api/info').then(function (r) { return r.json(); }).then(function (d) { if (d.ips && d.ips[0]) BASE = 'http://' + d.ips[0] + ':' + d.port; }).catch(function () { /* keep localhost */ });
+  }
+  function issue(n) {
+    if (AUTH_ON) return;                      /* the QR comes from the central sign-in service */
+    var t = token(), el = $('.station.s' + n);
+    S.tok[n] = { cur: t, prev: S.tok[n].cur };
+    var url = BASE + '/join.html?seat=' + n + '&s=' + t;
+    var qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+    $('.qr', el).innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0 });
+    var lk = $('[data-link]', el); lk.href = url + '&test=1'; lk.hidden = !TEST;
+    var bar = $('.refresh i', el); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = '';
+  }
+
+  /* ---------- central sign-in: QR codes and players come from the auth service (via the event server) ---------- */
+  function applyAuth(d) {
+    if (!d || !d.on) return;
+    lastAuth = d; AUTH_ON = true;
+    [1, 2].forEach(function (n) {
+      var url = d.qr && d.qr[n], el = $('.station.s' + n);
+      if (url && el.dataset.qr !== url) {
+        el.dataset.qr = url;
+        var q = qrcode(0, 'M'); q.addData(url); q.make();
+        $('.qr', el).innerHTML = q.createSvgTag({ cellSize: 4, margin: 0 });
+      }
+      if (S.phase !== 'lobby') return;                       /* players are only seated between races */
+      var st = d.seats && d.seats[n];
+      S.claim[n] = !!(st && st.status === 'claimed');
+      if (st && st.status === 'confirmed' && st.user) {
+        var cur = S.seats[n];
+        if (!cur || cur.id !== st.user.userId) S.seats[n] = { id: st.user.userId, name: st.user.displayName, ready: true };   /* signed in = ready */
+      } else S.seats[n] = null;
+    });
+    renderStations(); broadcast(); checkStart();
+  }
+  function authRace(action, extra) {
+    if (!AUTH_ON) return;
+    post('/api/auth/race', Object.assign({ action: action }, extra || {})).catch(function () { /* the race goes on even if reporting fails */ });
+  }
+  /* the hosted version cannot push updates, so ask for the sign-in state every 2 s (harmless on the event server too) */
+  var lastAuthJson = '';
+  function pollAuth() {
+    return fetch('/api/auth/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      var j = JSON.stringify(d); if (j === lastAuthJson) return; lastAuthJson = j; applyAuth(d);
+    }).catch(function () { /* try again at the next poll */ });
+  }
+  function detectAuth() {
+    return fetch('/api/info').then(function (r) { return r.json(); }).then(function (d) { AUTH_ON = !!d.auth; })
+      .then(function () { return AUTH_ON ? pollAuth().then(function () { setInterval(pollAuth, 2000); }) : null; })
+      .catch(function () { /* no event server (static hosting): local sign-in */ });
+  }
+
+  /* ---------- saved leaderboard (event server; local copy if there is none) ---------- */
+  var B = [];
+  function loadBoard() {
+    return fetch('/api/board', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+      .then(function (d) { B = d.board || []; }).catch(function () { B = CPC.board(); }).then(function () { renderBoard(); });
+  }
+  function post(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(); });
+  }
+
+  /* ---------- live leaderboard ---------- */
+  function entries(commit) {
+    var racing = S.phase === 'racing', sample = DEMO && !B.length && !racing;   /* sample names only in ?demo=1 */
+    var list = (sample ? CPC.SAMPLE : B).map(function (r) { return { id: r.id, name: r.name, energy: r.energy }; });
+    if (racing) [1, 2].forEach(function (n) {
+      var p = S.seats[n], l = S.live[n]; if (!p || !l) return;
+      var e = null; list.forEach(function (x) { if (x.id === p.id) e = x; });
+      if (!e) { e = { id: p.id, name: p.name, energy: 0 }; list.push(e); }
+      e.energy = Math.max(e.energy, l.energy); e.seat = n; e.live = true;
+    });
+    if (S.phase === 'results') Object.keys(S.out).forEach(function (n) { list.forEach(function (x) { if (x.id === S.out[n].id) x.seat = +n; }); });
+    list.sort(function (a, b) { return b.energy - a.energy; });
+    var now = Date.now();
+    list.forEach(function (e, i) {
+      e.rank = i + 1;
+      var prev = S.prev[e.id];
+      if (commit && prev && prev !== e.rank && S.hadRace) S.delta[e.id] = { d: prev - e.rank, until: now + 4500 };
+      if (commit) S.prev[e.id] = e.rank;
+      e.d = S.delta[e.id] && S.delta[e.id].until > now ? S.delta[e.id].d : (!commit && prev && S.hadRace ? prev - e.rank : 0);
+    });
+    return { list: list, sample: sample };
+  }
+  function renderBoard() {
+    if (S.frame) return;                      /* the race display covers the screen; the board reveals itself when it leaves */
+    var E = entries(true), list = E.list;
+    $('[data-sample]').hidden = !E.sample;
+    [0, 1, 2].forEach(function (k) {
+      var slot = $('[data-slot="' + k + '"]'), who = $('.who', slot), e = list[k], key = e ? e.id : 'open';
+      slot.className = 'slot k' + (k + 1) + (e ? '' : ' open') + (e && e.seat ? ' p' + e.seat : '');
+      if (who.dataset.key !== key) {
+        who.dataset.key = key;
+        who.innerHTML = e
+          ? '<span class="ring">' + CPC.mono(e.name) + '</span><div class="nm">' + CPC.esc(e.name) + '</div><div class="w"><span class="num" data-v="0">0.0</span><small>kJ</small></div>'
+          : '<span class="ring"><span class="mono">' + (k + 1) + '</span></span><div class="nm">Open spot</div><div class="w">&nbsp;</div>';
+        if (who.animate) who.animate([{ opacity: 0, transform: 'translateY(16px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      }
+      if (e) CPC.tween($('.num', who), e.energy, 700, 1);
+    });
+    var rows = list.slice(3, 10);
+    for (var i = rows.length; i < 7; i++) rows.push({ id: 'open' + i, open: true, rank: 4 + i });
+    CPC.flip($('[data-rows]'), rows, {
+      scale: function () { return scale; },
+      key: function (r) { return r.id; },
+      cls: function (r) { return 'row' + (r.open ? ' open' : '') + (r.seat ? ' p' + r.seat : ''); },
+      html: function (r) {
+        return '<span class="rk num"></span><span class="rider">' + (r.open ? '<span class="mono"></span>' : CPC.mono(r.name)) +
+          '<span class="nm">' + (r.open ? 'Open spot' : CPC.esc(r.name)) + '</span><span class="tags"></span></span>' +
+          '<span class="pw">' + (r.open ? '–' : '<span class="num v" data-v="0">0.0</span><small>kJ</small>') + '</span>';
+      },
+      update: function (el, r) {
+        $('.rk', el).textContent = r.rank;
+        if (r.open) return;
+        $('.tags', el).innerHTML = CPC.delta(r.d);
+        CPC.tween($('.v', el), r.energy, 700, 1);
+      }
+    });
+    clearTimeout(T.tidy); T.tidy = setTimeout(function () { renderBoard(); }, 4700);   /* fade out rank arrows */
+  }
+
+  /* ---------- broadcast to phones (at most 4 per second) ---------- */
+  var bcT = 0, bcDirty = false;
+  function broadcast() {
+    if (bcT) { bcDirty = true; return; }
+    var real = B.length || S.phase === 'racing';
+    var list = real ? entries(false).list.slice(0, 10).map(function (e) { return { id: e.id, name: e.name, energy: e.energy, rank: e.rank, live: !!e.live, seat: e.seat || 0, d: e.d }; }) : [];
+    var live = {}; [1, 2].forEach(function (n) { if (S.live[n]) live[n] = S.live[n]; });
+    CPC.send('state', { phase: S.phase, seats: S.seats, count: S.count, live: live, board: list });
+    bcT = setTimeout(function () { bcT = 0; if (bcDirty) { bcDirty = false; broadcast(); } }, 250);
+  }
+
+  /* ---------- game flow ---------- */
+  function sn(n) {                            /* short name for the race display: "RIYA S." */
+    var p = S.seats[n]; if (!p) return 'OPEN BIKE';
+    var w = p.name.trim().split(/\s+/), s = w[0] + (w.length > 1 ? ' ' + w[w.length - 1][0] + '.' : '');
+    return s.slice(0, 14).toUpperCase();
+  }
+  function checkStart() {
+    if (S.phase !== 'lobby') return;
+    var joined = [1, 2].filter(function (n) { return S.seats[n]; });
+    var ready = joined.length && joined.every(function (n) { return S.seats[n].ready; });
+    if (!ready) { if (T.grace) { clearInterval(T.grace); delete T.grace; } renderStations(); return; }
+    if (joined.length === 2) return countdown();
+    if (T.grace) return;
+    S.count = SOLO_GRACE;                     /* one rider ready, other bike free: short wait for a second rider */
+    T.grace = setInterval(function () {
+      S.count--; renderStations(); broadcast();
+      if (S.count <= 0) { clearInterval(T.grace); delete T.grace; countdown(); }
+    }, 1000);
+    renderStations(); broadcast();
+  }
+  /* the real race: Neon Sprint runs full screen with the registered names and the live sensor feed */
+  function countdown() {
+    clearTimers();
+    S.phase = 'countdown'; S.count = 3; S.hadRace = true; S.live = {}; S.out = {};
+    authRace('start');
+    var solo = !S.seats[1] ? 2 : !S.seats[2] ? 1 : 0;
+    var q = 'embed=1' + (solo ? '&solo=' + solo : '') + '&duration=' + DURATION + '&source=' + (DEMO ? 'demo' : SRC) + '&r1=' + encodeURIComponent(sn(1)) + '&r2=' + encodeURIComponent(sn(2));
+    var f = document.createElement('iframe');
+    f.className = 'sprintframe'; f.title = 'Race'; f.setAttribute('allow', 'autoplay; fullscreen'); f.src = 'sprint/index.html?' + q;
+    f.addEventListener('load', function () { f.focus(); });
+    document.body.appendChild(f); S.frame = f;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { f.classList.add('on'); }); });
+    renderStations(); broadcast();
+    T.wd = setTimeout(function () { abort('The race screen did not start.'); }, 20000);
+  }
+  addEventListener('message', function (e) {
+    var m = e.data;
+    if (e.origin !== location.origin || !m || m.cpc !== 'sprint' || !S.frame || e.source !== S.frame.contentWindow) return;
+    if (m.type === 'count') { clearTimeout(T.wd); S.count = m.n === 'GO!' ? 0 : +m.n; T.wd = setTimeout(function () { abort('The countdown stopped.'); }, 10000); broadcast(); }
+    else if (m.type === 'go') { authRace('go', { duration: m.duration }); clearTimeout(T.wd); S.phase = 'racing'; S.count = 0; T.wd = setTimeout(function () { abort('The race did not finish.'); }, (m.duration + 25) * 1000); broadcast(); }
+    else if (m.type === 'live') live(m.riders);
+    else if (m.type === 'finish') results(m);
+  });
+  function live(rs) {
+    [1, 2].forEach(function (n) {
+      var r = rs && rs[n - 1], p = S.seats[n]; if (!r || !p) return;
+      var l = S.live[n] || (S.live[n] = { watts: 0, peak: 0, energy: 0 });
+      l.watts = Math.round(r.power); l.peak = Math.max(l.peak, l.watts); l.energy = r.energy; l.lost = !!r.lost;
+    });
+    broadcast();
+  }
+  function results(m) {
+    if (S.phase !== 'racing' && S.phase !== 'countdown') return;
+    clearTimers();
+    S.phase = 'results'; S.out = {};
+    var raced = [1, 2].filter(function (n) { return S.seats[n]; });
+    raced.forEach(function (n) {
+      var p = S.seats[n], r = m.riders[n - 1];
+      S.out[n] = { seat: n, id: p.id, name: p.name, energy: Math.round(r.energy * 100) / 100, avg: Math.round(r.avg), peak: Math.round(r.peak), dist: Math.round(r.dist),
+        duration: m.duration, noRide: r.energy < 0.05, win: raced.length === 2 && !m.tie && m.winner === n - 1, rank: 0, best: false };
+    });
+    var chain = Promise.resolve();
+    raced.forEach(function (n) {
+      var o = S.out[n]; if (o.noRide) return;
+      chain = chain.then(function () {
+        return post('/api/result', { id: o.id, name: o.name, seat: n, energy: o.energy, avg: o.avg, peak: o.peak, dist: o.dist, duration: o.duration, winner: o.win })
+          .then(function (d) { o.best = d.best; B = d.board; })
+          .catch(function () { o.best = CPC.record(o.id, o.name, o.energy, o.avg, o.peak).best; B = CPC.board(); });
+      });
+    });
+    chain.then(function () {
+      raced.forEach(function (n) { var o = S.out[n]; o.rank = B.findIndex(function (x) { return x.id === o.id; }) + 1; });
+      CPC.send('results', S.out); broadcast();
+      authRace('end', { results: S.out });
+      T.win = setTimeout(hideFrame, WIN_HOLD);          /* let the winner screen play first */
+    });
+  }
+  function hideFrame() {
+    var f = S.frame; if (!f) return;
+    S.frame = null; f.classList.remove('on'); setTimeout(function () { f.remove(); }, 700);
+    renderStations(); renderBoard();                     /* the new order slides into place as the race screen fades */
+    T.back = setTimeout(reset, RESULT_HOLD);
+  }
+  function abort(why) { console.warn('Race aborted:', why); reset(); }
+  function reset() {
+    var stopped = AUTH_ON && S.phase !== 'results' && (S.seats[1] || S.seats[2]);
+    if (stopped) authRace('abort');           /* closes their sessions so the organisers see the race was stopped */
+    clearTimers();
+    if (S.frame) { S.frame.remove(); S.frame = null; }
+    S.phase = 'lobby'; S.seats = { 1: null, 2: null }; S.count = 0; S.live = {}; S.out = {}; S.hadRace = false;
+    issue(1); issue(2); renderStations();
+    loadBoard();
+    CPC.send('reset', {}); broadcast();
+    if (!stopped && lastAuth) applyAuth(lastAuth);   /* seat anyone who signed in while the results were showing */
+  }
+
+  /* ---------- messages ---------- */
+  CPC.on(function (type, d) {
+    var n = +d.seat;
+    if (type === 'hello') return broadcast();
+    if (type === 'sensors') { S.sensors = d; return renderSensors(); }
+    if (type === 'board-cleared') return loadBoard();
+    if (type === 'auth-state') return applyAuth(d);
+    if (type === 'join') {
+      if (AUTH_ON) return CPC.send('ack', { seat: n, id: d.id, ok: false, reason: 'expired' });   /* sign-in is by event pass only */
+      var p = S.seats[n], reason = '';
+      if (n !== 1 && n !== 2) reason = 'seat';
+      else if (p && p.id === d.id) reason = '';
+      else if (S.phase !== 'lobby') reason = 'busy';
+      else if (p) reason = 'taken';
+      else if (d.token !== S.tok[n].cur && d.token !== S.tok[n].prev) reason = 'expired';
+      if (reason) return CPC.send('ack', { seat: n, id: d.id, ok: false, reason: reason });
+      [1, 2].forEach(function (k) { if (k !== n && S.seats[k] && S.seats[k].id === d.id) { S.seats[k] = null; issue(k); } });
+      var name = String(d.name || 'Rider').replace(/[<>]/g, '').trim().slice(0, 28) || 'Rider';
+      if (!p) post('/api/register', { id: d.id, name: name, seat: n }).catch(function () { /* no server: nothing to save */ });
+      S.seats[n] = { id: d.id, name: name, ready: p ? p.ready : false };
+      CPC.send('ack', { seat: n, id: d.id, ok: true });
+      renderStations(); broadcast(); checkStart(); return;
+    }
+    if (type === 'ready' && S.seats[n] && S.seats[n].id === d.id && S.phase === 'lobby') { S.seats[n].ready = true; renderStations(); broadcast(); checkStart(); return; }
+    if (type === 'leave' && S.seats[n] && S.seats[n].id === d.id && S.phase === 'lobby') { S.seats[n] = null; issue(n); renderStations(); broadcast(); checkStart(); }
+  });
+
+  window.cycleTV = { reset: reset, state: function () { var c = Object.assign({}, S); delete c.frame; return JSON.parse(JSON.stringify(c)); } };
+
+  /* test mode: the race screen is a separate frame, so pass the riders' keys into it */
+  ['keydown', 'keyup'].forEach(function (t) {
+    addEventListener(t, function (e) {
+      if (!TEST || !S.frame || !S.frame.contentWindow) return;
+      S.frame.contentWindow.postMessage({ cpc: 'key', type: t, code: e.code }, location.origin);
+      if (/^(Arrow|Shift|Key[WS]$)/.test(e.code)) e.preventDefault();
+    });
+  });
+  $('[data-test]').hidden = !TEST;
+
+  /* ---------- keys: Ctrl+R = reset (organiser). With ?demo=1: D = two riders join and get ready, R = reset ---------- */
+  addEventListener('keydown', function (e) {
+    var k = e.key.toLowerCase();
+    if (k === 'r' && (e.ctrlKey || DEMO)) return reset();
+    if (!DEMO || k !== 'd' || S.phase !== 'lobby') return;
+    S.seats[1] = { id: 'demo1', name: 'Riya Sharma', ready: false };
+    S.seats[2] = { id: 'demo2', name: 'Dev Patel', ready: false };
+    renderStations(); broadcast();
+    T.d1 = setTimeout(function () { S.seats[1].ready = true; renderStations(); }, 1200);
+    T.d2 = setTimeout(function () { S.seats[2].ready = true; renderStations(); checkStart(); }, 2400);
+  });
+
+  /* ---------- start ---------- */
+  Promise.all([findBase(), detectAuth()]).then(function () { issue(1); issue(2); });
+  renderStations(); renderSensors(); renderBoard(); loadBoard(); broadcast();
+  setInterval(function () { [1, 2].forEach(function (n) { if (!S.seats[n] && S.phase === 'lobby') issue(n); }); }, 60000);
+})();
+</script>
+</body>
+</html>

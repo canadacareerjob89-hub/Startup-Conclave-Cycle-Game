@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a2468">
+<title>Cycling Power Challenge — Player</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lobby/theme.css">
+<style>
+
+/* ======================= phone app (light) ======================= */
+body{min-height:100vh;min-height:100dvh;background:var(--bg)}
+.app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(84px + env(safe-area-inset-bottom));background:var(--bg)}
+
+/* header: navy feature band */
+.top{position:relative;padding:calc(16px + env(safe-area-inset-top)) 20px 18px;background:var(--band);color:#fff;border-radius:0 0 26px 26px;overflow:hidden}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--orange),var(--gold),var(--teal2))}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand .l{display:flex;align-items:center;gap:12px;min-width:0}
+.brand .mark{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--gold)}
+.brand .mark svg{width:20px;height:20px;fill:var(--navy)}
+.brand b{display:block;font-size:15px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand span{font-size:12px;font-weight:600;color:rgba(255,255,255,.7)}
+.bikechip{flex:none;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:17px;font-size:13px;font-weight:800;white-space:nowrap;color:var(--navy);background:var(--gold2)}
+.bikechip.t2{background:#bff3f7}
+.bikechip svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+main{flex:1;display:flex;flex-direction:column;padding:0 20px}
+.view{flex:1;display:flex;flex-direction:column;padding-top:22px}
+.enter .view{animation:fade .45s var(--ease)}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+
+.eb{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--action)}
+.eb.p2{color:var(--teal)}
+h1{margin-top:6px;font-size:30px;font-weight:800;letter-spacing:-.025em;line-height:1.12;color:var(--navy)}
+h2{font-size:26px;font-weight:800;letter-spacing:-.02em;color:var(--navy)}
+.lead{margin-top:8px;font-size:16px;line-height:1.55;color:var(--muted)}
+.fine{font-size:13px;line-height:1.5;color:var(--faint)}
+.card{background:#fff;border-radius:22px;box-shadow:0 0 0 1px var(--line),var(--shadow)}
+.stack{display:flex;flex-direction:column;gap:10px}
+.push{margin-top:auto;padding-top:24px}
+
+/* idle */
+.ill{margin:6px auto 0;width:200px;height:200px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#fff 40%,rgba(255,255,255,0) 70%)}
+.ill svg{width:140px;height:140px}
+.scanline{animation:scan 2.4s var(--ease) infinite alternate}
+@keyframes scan{from{transform:translateY(-32px)}to{transform:translateY(32px)}}
+.steps{list-style:none;margin-top:22px;padding:6px 18px}
+.steps li{display:flex;align-items:center;gap:14px;padding:14px 0;font-size:16px;font-weight:600;color:var(--navy)}
+.steps li+li{border-top:1px solid var(--line2)}
+.steps b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;color:#fff;background:var(--indigo2)}
+
+/* form */
+.field{margin-top:26px}
+.field label{display:block;margin-bottom:8px;font-size:14px;font-weight:700;color:var(--navy)}
+.field input{width:100%;height:58px;padding:0 18px;border-radius:14px;border:0;outline:0;font-size:18px;font-weight:600;color:var(--navy);background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .2s}
+.field input::placeholder{color:#a9b2c9}
+.field input:focus{box-shadow:inset 0 0 0 2px var(--indigo2),0 0 0 4px rgba(44,55,150,.12)}
+form[data-join]{flex:1;display:flex;flex-direction:column}
+.err{margin-top:12px;display:flex;gap:10px;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.45;color:#8a2c10;background:var(--down-bg)}
+.err svg{flex:none;width:18px;height:18px;margin-top:1px;fill:none;stroke:var(--action);stroke-width:2;stroke-linecap:round}
+.note{display:flex;gap:10px;padding:12px 14px;margin-bottom:16px;border-radius:12px;font-size:14px;color:#145a63;background:var(--up-bg)}
+
+/* bike confirmation: solid colour block */
+.block{position:relative;margin-top:18px;padding:22px;border-radius:22px;color:#fff;overflow:hidden;background:linear-gradient(160deg,#3442a8,#232c78 55%,#16205a);display:flex;align-items:center;gap:18px}
+.block.p2{background:linear-gradient(160deg,#24a3b0,#1f8e9b 50%,#1a6098)}
+.block::after{content:"";position:absolute;right:-60px;bottom:-60px;width:180px;height:180px;border-radius:50%;border:2px solid rgba(255,255,255,.1)}
+.block svg{flex:none;width:76px;height:76px;fill:none;stroke:var(--gold2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.block.p2 svg{stroke:#bff3f7}
+.block .no{font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.block .sub{margin-top:6px;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.75)}
+
+/* riders */
+.riders{margin-top:12px;padding:2px 16px}
+.rrow{display:flex;align-items:center;gap:12px;padding:12px 0}
+.rrow+.rrow{border-top:1px solid var(--line2)}
+.rrow .mono{--sz:42px}
+.rrow .ph{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#a9b2c9;box-shadow:inset 0 0 0 2px var(--line)}
+.rrow .t{flex:1;min-width:0}
+.rrow .t b{display:block;font-size:16px;font-weight:700;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow .t span{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.tag{flex:none;height:28px;padding:0 12px;border-radius:14px;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--muted);background:var(--tint);box-shadow:inset 0 0 0 1px var(--line)}
+.tag::before{content:"";width:7px;height:7px;border-radius:50%;background:#a9b2c9}
+.tag.ok{color:var(--teal);background:var(--up-bg);box-shadow:none}.tag.ok::before{background:var(--teal)}
+
+/* waiting / countdown */
+.hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px 0}
+.ring{position:relative;padding:5px;border-radius:50%;background:linear-gradient(150deg,var(--gold2),var(--orange))}
+.ring.p2{background:linear-gradient(150deg,var(--teal2),var(--blue))}
+.ring .mono{--sz:120px;box-shadow:0 0 0 4px #fff}
+.ring::after{content:"";position:absolute;inset:-10px;border-radius:50%;box-shadow:0 0 0 2px var(--gold);opacity:0;animation:ripple 2.2s var(--ease) infinite}
+.ring.p2::after{box-shadow:0 0 0 2px var(--teal2)}
+@keyframes ripple{0%{transform:scale(.92);opacity:.8}100%{transform:scale(1.25);opacity:0}}
+.count{font-size:160px;font-weight:900;line-height:.9;letter-spacing:-.05em;color:var(--navy);animation:tick .9s var(--ease)}
+@keyframes tick{from{transform:scale(1.2);opacity:0}30%{opacity:1}}
+
+/* live race card */
+.livecard{margin-top:16px;padding:26px 22px 22px;border-radius:26px;color:#fff;text-align:center;background:var(--band);box-shadow:var(--shadow)}
+.livecard.p2{background:linear-gradient(160deg,#24a3b0,#1f8e9b 45%,#1a6098)}
+.livecard .top-row{display:flex;justify-content:space-between;align-items:center}
+.livecard .clock{font-size:15px;font-weight:700;color:rgba(255,255,255,.8)}
+.livecard .live{background:#fff}
+.gauge{position:relative;width:230px;height:230px;margin:14px auto 0}
+.gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gauge .track{stroke:rgba(255,255,255,.16)}
+.gauge .arc{stroke:var(--gold2);transition:stroke-dashoffset .25s linear}
+.livecard.p2 .gauge .arc{stroke:#bff3f7}
+.gauge .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gauge .val b{font-size:76px;font-weight:900;letter-spacing:-.05em;line-height:.9}
+.gauge .val span{margin-top:4px;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.75)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tile{padding:14px 16px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px var(--line);text-align:left}
+.livecard .tile{background:rgba(255,255,255,.12);box-shadow:none}
+.tile>span{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+.livecard .tile>span{color:rgba(255,255,255,.7)}
+.tile b{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:28px;font-weight:800;letter-spacing:-.02em;color:var(--navy)}
+.livecard .tile b{color:#fff}
+.tile b small{font-size:14px;font-weight:600;color:var(--faint)}
+.livecard .tile b small{color:rgba(255,255,255,.7)}
+.tile b.hl{color:var(--action)}
+
+/* result */
+.result{margin-top:16px;padding:24px 22px;text-align:center;border-radius:26px;color:#fff;background:var(--band);box-shadow:var(--shadow)}
+.result .who{display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:700}
+.result .who .mono{--sz:34px}
+.result .big{margin-top:14px;font-size:92px;font-weight:900;letter-spacing:-.05em;line-height:.9}
+.result .big small{font-size:28px;font-weight:700;color:rgba(255,255,255,.7);letter-spacing:0;margin-left:4px}
+.result .avgline{margin-top:10px;font-size:14px;font-weight:600;color:rgba(255,255,255,.8)}
+.result .lbl{margin-top:8px;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2)}
+
+/* leaderboard */
+.vh{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sample{height:26px;padding:0 10px;border-radius:13px;display:inline-flex;align-items:center;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--navy);background:var(--gold2)}
+.pod{margin-top:16px;padding:18px 14px 0;border-radius:24px;background:var(--band);display:grid;grid-template-columns:1fr 1.12fr 1fr;gap:8px;align-items:end;overflow:hidden}
+.ps{--hi:var(--silver-hi);--mid:var(--silver-mid);--lo:var(--silver-lo);--bh:46px;display:flex;flex-direction:column;align-items:center;min-width:0;color:#fff;text-align:center}
+.ps.k1{--hi:var(--gold-hi);--mid:var(--gold);--lo:var(--gold-lo);--bh:66px}
+.ps.k3{--hi:var(--bronze-hi);--mid:var(--orange);--lo:var(--bronze-lo);--bh:34px}
+.ps .rg{padding:3px;border-radius:50%;background:linear-gradient(150deg,var(--hi),var(--mid) 55%,var(--lo))}
+.ps .mono{--sz:54px;box-shadow:0 0 0 2px #fff inset}.ps.k1 .mono{--sz:66px}
+.ps .n{margin-top:8px;max-width:100%;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps .w{font-size:15px;font-weight:800;color:var(--gold2);margin-bottom:8px}
+.ps .w small{font-size:11px;color:rgba(255,255,255,.7);margin-left:2px}
+.ps .bk{width:100%;height:var(--bh);border-radius:12px 12px 0 0;display:grid;place-items:center;font-size:24px;font-weight:900;color:#fff;background:linear-gradient(180deg,var(--hi),var(--mid) 40%,var(--lo))}
+.ps.k2 .bk{color:#5c6b8a}
+.ps.me .n{color:var(--gold2)}
+.list{list-style:none;margin-top:12px;padding:2px 14px}
+.li{position:relative;display:grid;grid-template-columns:26px 38px 1fr auto;align-items:center;gap:12px;height:62px;background:#fff}
+.li+.li{border-top:1px solid var(--line2)}
+.li .r{font-size:15px;font-weight:800;color:var(--faint);text-align:center}
+.li .mono{--sz:38px}
+.li .nm{min-width:0;display:flex;align-items:center;gap:6px}
+.li .nm b{font-size:16px;font-weight:700;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .live{height:22px;padding:0 8px;font-size:10px}
+.li .delta{height:20px;padding:0 6px;font-size:11px}
+.li .w{font-size:18px;font-weight:800;color:var(--navy)}.li .w small{font-size:12px;color:var(--faint);margin-left:2px}
+.li.me{margin:0 -14px;padding:0 14px;background:linear-gradient(90deg,#fff3cf,#fff)}
+.li.me::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 3px 3px 0;background:var(--gold)}
+.li.me .nm b{color:var(--action)}
+
+/* stats chart */
+.chart{margin-top:12px;padding:18px}
+.chart h3{font-size:14px;font-weight:700;color:var(--navy)}
+.bars{display:flex;align-items:flex-end;gap:8px;height:140px;margin-top:14px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%}
+.bar i{width:100%;max-width:30px;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,var(--indigo2),var(--deep));transform-origin:bottom;animation:grow .8s var(--ease) both}
+.bar.best i{background:linear-gradient(180deg,var(--gold),var(--orange))}
+.bar span{font-size:11px;font-weight:700;color:var(--faint)}
+@keyframes grow{from{transform:scaleY(0)}}
+
+/* history */
+.hist{list-style:none;margin-top:16px;padding:2px 16px}
+.hi{display:flex;align-items:center;gap:14px;padding:14px 0}
+.hi+.hi{border-top:1px solid var(--line2)}
+.hi .ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--indigo2)}
+.hi .ic.p2{background:var(--teal)}
+.hi .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hi .t{flex:1;min-width:0}.hi .t b{display:block;font-size:15px;font-weight:700;color:var(--navy)}.hi .t span{font-size:13px;color:var(--faint)}
+.hi .w{text-align:right;font-size:20px;font-weight:800;color:var(--navy)}.hi .w small{font-size:12px;color:var(--faint);margin-left:2px}
+.hi .w em{display:block;font-style:normal;font-size:12px;font-weight:600;color:var(--faint)}
+.empty{margin-top:22px;padding:34px 24px;text-align:center}
+.empty svg{width:52px;height:52px;margin:0 auto 12px;fill:none;stroke:var(--faint);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.empty b{display:block;font-size:17px;color:var(--navy)}.empty p{margin-top:6px;font-size:14px;color:var(--faint)}
+
+/* tab bar */
+.tabs{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:6;width:100%;max-width:480px;display:grid;grid-template-columns:repeat(4,1fr);
+  padding:6px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 -1px 0 var(--line)}
+.tab{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;font-size:11px;font-weight:700;color:var(--faint);-webkit-tap-highlight-color:transparent}
+.tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current="page"]{color:var(--navy)}
+.tab[aria-current="page"]::before{content:"";position:absolute;top:-6px;width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--action)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="l"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13.5 1 4 13.5h6.2L8.5 23 20 9.8h-6.6z"/></svg></span>
+        <div style="min-width:0"><b>Cycling Power Challenge</b><span>Startup Conclave 2026</span></div></div>
+      <span class="bikechip" data-bikechip hidden></span>
+    </div>
+  </header>
+  <main data-main></main>
+  <nav class="tabs" aria-label="Sections">
+    <button class="tab" data-tab="race"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16 9 8h6.5M9 8l3.5 8h6L15.5 8m0 0-1-2.5H12.5"/></svg>Race</button>
+    <button class="tab" data-tab="board"><svg viewBox="0 0 24 24"><path d="M8 21V11H3v10zM15 21V4H9v17zM21 21v-7h-5v7zM2 21h20"/></svg>Leaderboard</button>
+    <button class="tab" data-tab="stats"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>My stats</button>
+    <button class="tab" data-tab="history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
+  </nav>
+</div>
+
+<script src="lobby/bridge.js"></script>
+<script>
+(function () {
+  var main = document.querySelector('[data-main]'), q = new URLSearchParams(location.search);
+  var seat = +q.get('seat'), tok = q.get('s') || '';
+  if (seat !== 1 && seat !== 2) seat = 0;
+  var SFX = q.get('test') ? String(seat) : '', me = CPC.me(SFX), tv = null, view = 'race', flow = seat ? 'auth' : 'idle';
+  var pending = false, pendTimer = null, error = '', notice = '', lastKey = '', raceAt = 0;
+  var last = CPC.read('cpc-lastres', null), E = CPC.esc, GC = 2 * Math.PI * 100;
+
+  var I = {
+    bike: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="21" r="5"/><circle cx="25" cy="21" r="5"/><path d="M7 21 12 10h9m-9 0 5 11h8L21 10m0 0-1.5-3H17"/></svg>',
+    alert: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>',
+    trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+  };
+  function bikeName(n) { return 'Bicycle 0' + n; }
+  function pc(n) { return (n || seat) === 2 ? ' p2' : ''; }
+
+  /* ---------------- race flow ---------------- */
+  function vIdle() {
+    return '<section class="view">' + (notice ? '<div class="note">' + E(notice) + '</div>' : '') +
+      '<div class="ill"><svg viewBox="0 0 150 150" fill="none" stroke-linecap="round" aria-hidden="true"><rect x="38" y="12" width="74" height="126" rx="16" stroke="#1a2468" stroke-width="3"/>' +
+      '<g stroke="#e87602" stroke-width="4"><path d="M52 46V38h8M90 38h8v8M98 104v8h-8M60 112h-8v-8"/></g><rect class="scanline" x="50" y="74" width="50" height="3" rx="1.5" fill="#f6b000" stroke="none"/></svg></div>' +
+      '<h1 style="text-align:center">Scan the big screen to join</h1><p class="lead" style="text-align:center">Each bike has its own code. Scan the one beside the bike you will ride.</p>' +
+      '<ol class="steps card"><li><b>1</b>Scan the code at your bike</li><li><b>2</b>Enter your name</li><li><b>3</b>Tap Ready and ride</li></ol></section>';
+  }
+  function vAuth() {
+    return '<section class="view">' + (notice ? '<div class="note">' + E(notice) + '</div>' : '') +
+      '<div class="eb' + pc() + '">' + bikeName(seat) + ' · Player 0' + seat + '</div><h1>Join the race</h1>' +
+      '<p class="lead">Your name appears on the big screen and the live leaderboard.</p>' +
+      '<form data-join novalidate><div class="field"><label for="nm">Your name</label><input id="nm" name="nm" autocomplete="name" maxlength="28" enterkeyhint="go" placeholder="e.g. Riya Sharma" value="' + E(me.name || '') + '"></div>' +
+      (error ? '<div class="err" role="alert">' + I.alert + '<span>' + E(error) + '</span></div>' : '') +
+      '<div class="push stack"><button class="btn btn-primary" type="submit"' + (pending ? ' disabled' : '') + '>' + (pending ? '<span class="spin"></span>Joining…' : 'Join ' + bikeName(seat)) + '</button>' +
+      '<p class="fine" style="text-align:center">By joining, your name and best energy are shown publicly at the event.</p></div></form></section>';
+  }
+  function riderRows() {
+    return [1, 2].map(function (n) {
+      var p = tv && tv.seats ? tv.seats[n] : null, mine = p && n === seat && p.id === me.id;
+      return '<div class="rrow">' + (p ? CPC.mono(p.name) : '<span class="ph">' + n + '</span>') +
+        '<div class="t"><b>' + (p ? E(p.name) : 'No rider yet') + '</b><span>' + bikeName(n) + (mine ? ' · You' : '') + '</span></div>' +
+        (p ? (p.ready ? '<span class="tag ok">Ready</span>' : '<span class="tag">Getting set</span>') : '<span class="tag">Open</span>') + '</div>';
+    }).join('');
+  }
+  function vAssigned() {
+    return '<section class="view"><div class="eb' + pc() + '">You are in</div><h1>Head to ' + bikeName(seat) + '</h1>' +
+      '<p class="lead">Set the seat height and get comfortable. Tap Ready when you are on the bike.</p>' +
+      '<div class="block' + pc() + '">' + I.bike + '<div><div class="no">' + bikeName(seat) + '</div><div class="sub">Player 0' + seat + '</div></div></div>' +
+      '<div class="card riders">' + riderRows() + '</div>' +
+      '<div class="push stack"><button class="btn btn-primary" data-ready>I’m ready</button><button class="btn btn-outline" data-leave>Leave this bike</button></div></section>';
+  }
+  function vWaiting() {
+    if (tv && tv.phase === 'countdown')
+      return '<section class="view"><div class="hero"><div class="eb' + pc() + '">Race starts in</div><div class="count num" style="margin-top:10px">' + (tv.count > 0 ? tv.count : 'GO') + '</div>' +
+        '<p class="lead">Hands on the bars. Eyes on the big screen.</p></div></section>';
+    var solo = tv && tv.phase === 'lobby' && tv.count > 0;
+    return '<section class="view"><div class="hero"><div class="ring' + pc() + '">' + CPC.mono(me.name) + '</div>' +
+      '<h1 style="margin-top:28px">You are ready</h1><p class="lead">' + (solo ? 'Waiting ' + tv.count + 's for a second rider, then the race starts.' : 'The race starts when every rider is ready.') + '</p></div>' +
+      '<div class="card riders">' + riderRows() + '</div></section>';
+  }
+  function vRacing() {
+    return '<section class="view"><div class="eb' + pc() + '">Race in progress</div><h1>Pedal hard</h1>' +
+      '<div class="livecard' + pc() + '"><div class="top-row"><span class="live">Live</span><span class="clock num" data-clock>00:00</span></div>' +
+      '<div class="gauge"><svg viewBox="0 0 230 230"><circle class="track" cx="115" cy="115" r="100" fill="none" stroke-width="14"/>' +
+      '<circle class="arc" cx="115" cy="115" r="100" fill="none" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + GC.toFixed(1) + '" stroke-dashoffset="' + GC.toFixed(1) + '" data-arc/></svg>' +
+      '<div class="val"><b class="num" data-now>0</b><span>Watts now</span></div></div>' +
+      '<div class="tiles"><div class="tile"><span>Energy</span><b><span class="num" data-energy>0.00</span><small>kJ</small></b></div>' +
+      '<div class="tile"><span>Live rank</span><b>#<span class="num" data-rank>–</span><span data-d></span></b></div></div></div>' +
+      '<p class="fine" style="margin-top:14px;text-align:center">Most energy (kJ) wins. Keep the power up until the clock runs out.</p></section>';
+  }
+  function updateLive() {
+    if (flow !== 'racing' || view !== 'race' || !tv) return;
+    var l = tv.live && tv.live[seat] || { watts: 0, peak: 0, energy: 0 }, e = null;
+    (tv.board || []).forEach(function (x) { if (x.id === me.id) e = x; });
+    var q = function (s) { return main.querySelector(s); };
+    if (!q('[data-now]')) return;
+    q('[data-now]').textContent = l.watts; q('[data-energy]').textContent = (l.energy || 0).toFixed(2);
+    q('[data-rank]').textContent = e ? e.rank : '10+'; q('[data-d]').innerHTML = e ? CPC.delta(e.d) : '';
+    q('[data-arc]').setAttribute('stroke-dashoffset', (GC * (1 - Math.min(l.watts / 400, 1))).toFixed(1));
+  }
+  function vComplete() {
+    var r = last || { energy: 0, avg: 0, peak: 0, rank: '-', best: false, seat: seat || 1, name: me.name }, s = stats();
+    return '<section class="view"><div class="eb' + pc(r.seat) + '">Race complete</div><h1>Great ride, ' + E(String(r.name || me.name).split(' ')[0]) + '</h1>' +
+      '<div class="result"><div class="who">' + CPC.mono(r.name || me.name) + E(r.name || me.name) + '</div><div class="big num">' + (+r.energy).toFixed(2) + '<small>kJ</small></div><div class="lbl">' + (r.noRide ? 'No ride recorded' : 'Energy this race') + '</div>' +
+      (r.noRide ? '' : '<div class="avgline num">' + r.avg + ' W average · ' + r.peak + ' W peak' + (r.win ? ' · Race winner' : '') + '</div>') + '</div>' +
+      '<div class="tiles"><div class="tile"><span>Leaderboard</span><b class="num">#' + r.rank + '</b></div>' +
+      '<div class="tile"><span>Personal best</span><b class="num' + (r.best ? ' hl' : '') + '">' + (r.best ? 'New!' : s.best.toFixed(1) + '<small>kJ</small>') + '</b></div></div>' +
+      '<div class="push stack"><button class="btn btn-primary" data-go="board">See the leaderboard</button><button class="btn btn-outline" data-done>Done</button></div></section>';
+  }
+
+  /* ---------------- leaderboard (live) / stats / history ---------------- */
+  function boardData() {
+    var b = tv && tv.board && tv.board.length ? tv.board : CPC.read('cpc-lastboard', []);
+    if (!b.length) b = CPC.board().map(function (r, i) { return { id: r.id, name: r.name, energy: r.energy, rank: i + 1 }; }).slice(0, 10);
+    return b.length ? { rows: b, sample: false } : { rows: CPC.SAMPLE.map(function (r, i) { return Object.assign({ rank: i + 1 }, r); }), sample: true };
+  }
+  function vBoard() {
+    var live = tv && tv.phase === 'racing';
+    return '<section class="view"><div class="vh"><h2>Leaderboard</h2><span data-lbtag></span></div><p class="fine" style="margin-top:2px">Best energy per rider · updates live</p>' +
+      '<div class="pod" data-pod></div><ol class="card list" data-list></ol></section>';
+  }
+  function updateBoard() {
+    var pod = main.querySelector('[data-pod]'); if (!pod) return;
+    var d = boardData(), rows = d.rows, top = rows.slice(0, 3);
+    main.querySelector('[data-lbtag]').innerHTML = d.sample ? '<span class="sample">Sample data</span>' : (tv && tv.phase === 'racing' ? '<span class="live">Live</span>' : '');
+    pod.innerHTML = [1, 0, 2].map(function (k) {
+      var r = top[k];
+      return '<div class="ps k' + (k + 1) + (r && r.id === me.id ? ' me' : '') + '">' + (r ? '<span class="rg">' + CPC.mono(r.name) + '</span><span class="n">' + E(r.name) + '</span><span class="w num">' + (+r.energy).toFixed(1) + '<small>kJ</small></span>'
+        : '<span class="rg"><span class="mono" style="background:rgba(255,255,255,.08)">' + (k + 1) + '</span></span><span class="n" style="opacity:.6">Open spot</span><span class="w">&nbsp;</span>') +
+        '<span class="bk">' + (k + 1) + '</span></div>';
+    }).join('');
+    CPC.flip(main.querySelector('[data-list]'), rows.slice(3, 10), {
+      key: function (r) { return r.id; },
+      cls: function (r) { return 'li' + (r.id === me.id ? ' me' : ''); },
+      html: function (r) { return '<span class="r num"></span>' + CPC.mono(r.name) + '<span class="nm"><b>' + E(r.name) + '</b><span data-t></span></span><span class="w"><span class="num v" data-v="0">0.0</span><small>kJ</small></span>'; },
+      update: function (el, r) {
+        el.querySelector('.r').textContent = r.rank;
+        el.querySelector('[data-t]').innerHTML = (r.live ? '<span class="live">Live</span>' : '') + CPC.delta(r.d);
+        CPC.tween(el.querySelector('.v'), r.energy, 400, 1);
+      }
+    });
+  }
+  function stats() {
+    var h = CPC.history(), n = h.length;
+    if (!n) return { n: 0, best: 0, avg: 0, rank: '-' };
+    var best = 0, sum = 0, rank = Infinity;
+    h.forEach(function (s) { best = Math.max(best, s.energy); sum += s.energy; if (s.rank) rank = Math.min(rank, s.rank); });
+    return { n: n, best: best, avg: sum / n, rank: rank === Infinity ? '-' : rank };
+  }
+  function emptyState(icon, t, p) { return '<div class="card empty">' + icon + '<b>' + t + '</b><p>' + p + '</p></div>'; }
+  function vStats() {
+    var s = stats(), h = CPC.history().slice(0, 8).reverse();
+    if (!s.n) return '<section class="view"><h2>My stats</h2>' + emptyState(I.trophy, 'No rides yet', 'Finish a race and your energy stats show up here.') + '</section>';
+    var max = Math.max.apply(null, h.map(function (x) { return x.energy; }));
+    return '<section class="view"><h2>My stats</h2><p class="fine" style="margin-top:2px">' + E(me.name || 'You') + ' · saved on this phone</p>' +
+      '<div class="tiles" style="margin-top:16px"><div class="tile"><span>Best energy</span><b class="num hl">' + s.best.toFixed(1) + '<small>kJ</small></b></div>' +
+      '<div class="tile"><span>Average</span><b class="num">' + s.avg.toFixed(1) + '<small>kJ</small></b></div><div class="tile"><span>Races</span><b class="num">' + s.n + '</b></div>' +
+      '<div class="tile"><span>Best rank</span><b class="num">#' + s.rank + '</b></div></div>' +
+      '<div class="card chart"><h3>Recent races</h3><div class="bars">' + h.map(function (x, i) {
+        return '<div class="bar' + (x.energy === s.best ? ' best' : '') + '"><span class="num">' + x.energy.toFixed(1) + '</span><i style="height:' + Math.max(6, Math.round(x.energy / max * 100)) + '%;animation-delay:' + i * 60 + 'ms"></i></div>';
+      }).join('') + '</div></div></section>';
+  }
+  var fmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  function vHistory() {
+    var h = CPC.history();
+    if (!h.length) return '<section class="view"><h2>Session history</h2>' + emptyState(I.clock, 'Nothing here yet', 'Every race you finish on this phone is saved here.') + '</section>';
+    return '<section class="view"><h2>Session history</h2><ul class="card hist">' + h.map(function (s) {
+      return '<li class="hi"><span class="ic' + pc(s.seat) + '">' + I.bike + '</span><div class="t"><b>' + bikeName(s.seat) + '</b><span>' + fmt.format(new Date(s.at)) + '</span></div>' +
+        '<div class="w num">' + (+s.energy).toFixed(1) + '<small>kJ</small><em>Rank #' + s.rank + (s.best ? ' · PB' : '') + '</em></div></li>';
+    }).join('') + '</ul></section>';
+  }
+
+  /* ---------------- render ---------------- */
+  function render() {
+    var key = view + ':' + flow + (flow === 'waiting' && tv ? ':' + tv.phase : '');
+    if (key === lastKey && (flow === 'racing' || view === 'board')) { updateLive(); updateBoard(); return; }   /* live views update in place */
+    var html = view === 'board' ? vBoard() : view === 'stats' ? vStats() : view === 'history' ? vHistory()
+      : ({ idle: vIdle, auth: vAuth, assigned: vAssigned, waiting: vWaiting, racing: vRacing, complete: vComplete })[flow]();
+    main.classList.toggle('enter', key !== lastKey); lastKey = key;
+    main.innerHTML = html;
+    document.querySelectorAll('[data-tab]').forEach(function (t) { t.setAttribute('aria-current', t.getAttribute('data-tab') === view ? 'page' : 'false'); });
+    var chip = document.querySelector('[data-bikechip]'), inSeat = seat && /assigned|waiting|racing/.test(flow);
+    chip.hidden = !inSeat; chip.className = 'bikechip' + (seat === 2 ? ' t2' : ''); chip.innerHTML = I.bike + bikeName(seat || 1);
+    bind(); updateLive(); updateBoard();
+  }
+  function bind() {
+    var f = main.querySelector('[data-join]');
+    if (f) f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = f.nm.value.trim().replace(/\s+/g, ' ');
+      if (name.length < 2) { error = 'Please enter your name (at least 2 letters).'; render(); main.querySelector('#nm').focus(); return; }
+      me = CPC.setName(name, SFX); error = ''; notice = ''; pending = true; lastKey = ''; render();
+      CPC.send('join', { seat: seat, token: tok, id: me.id, name: name });
+      clearTimeout(pendTimer);
+      pendTimer = setTimeout(function () { pending = false; error = CPC.mode() === 'bc' ? 'This test version links the TV screen and the phone page only inside one browser. Open the TV screen in another tab of this same browser, then use its “Open sign-in in a new tab” link.' : 'We could not reach the big screen. Make sure you are on the event Wi-Fi and scanned the code at the venue, then try again.'; lastKey = ''; render(); }, 6000);
+    });
+    function click(sel, fn) { var el = main.querySelector(sel); if (el) el.addEventListener('click', function () { fn(el); }); }
+    click('[data-ready]', function (el) { el.disabled = true; CPC.send('ready', { seat: seat, id: me.id }); flow = 'waiting'; render(); });
+    click('[data-leave]', function () { CPC.send('leave', { seat: seat, id: me.id }); flow = 'auth'; notice = 'You left ' + bikeName(seat) + '.'; render(); });
+    click('[data-done]', function () { flow = 'idle'; notice = ''; seat = 0; history.replaceState(null, '', location.pathname); render(); });
+    click('[data-go]', function (el) { view = el.getAttribute('data-go'); render(); scrollTo(0, 0); });
+  }
+  document.querySelectorAll('[data-tab]').forEach(function (t) { t.onclick = function () { view = t.getAttribute('data-tab'); render(); scrollTo(0, 0); }; });
+  setInterval(function () {
+    var c = main.querySelector('[data-clock]'); if (!c || !raceAt) return;
+    var s = Math.floor((Date.now() - raceAt) / 1000); c.textContent = ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + s % 60).slice(-2);
+  }, 500);
+
+  /* ---------------- messages from the screen ---------------- */
+  CPC.on(function (type, d) {
+    if (type === 'ack' && d.id === me.id && d.seat === seat && pending) {
+      clearTimeout(pendTimer); pending = false; lastKey = '';
+      if (d.ok) { flow = 'assigned'; error = ''; }
+      else error = ({ expired: 'This code has expired. Scan the code on the screen again.', taken: 'Someone is already on ' + bikeName(seat) + '. Scan the code for the other bike.',
+        busy: 'A race is running right now. Scan again when it ends.' })[d.reason] || 'That code did not work. Scan again.';
+      render(); return;
+    }
+    if (type === 'state') {
+      var was = tv && tv.phase; tv = d;
+      if (d.board && d.board.length) CPC.write('cpc-lastboard', d.board);
+      if (d.phase === 'racing' && was !== 'racing') raceAt = Date.now();
+      var mine = seat && d.seats ? d.seats[seat] : null, inSeat = /assigned|waiting|racing/.test(flow);
+      if (inSeat) {
+        if (!mine || mine.id !== me.id) { if (flow !== 'racing') { flow = 'auth'; notice = 'You are no longer on ' + bikeName(seat) + '. Scan to join again.'; } }
+        else if (d.phase === 'countdown') flow = 'waiting';
+        else if (d.phase === 'racing') flow = 'racing';
+        else if (mine.ready && flow === 'assigned') flow = 'waiting';
+      }
+      if (inSeat || view === 'board') {
+        if (flow === 'waiting' && d.phase === 'countdown') lastKey = '';      /* countdown number animates each second */
+        render();
+      }
+      return;
+    }
+    if (type === 'results') {
+      var r = d[seat];
+      if (r && r.id === me.id && flow === 'racing') {
+        last = { seat: seat, name: r.name, energy: r.energy, avg: r.avg, peak: r.peak, rank: r.rank, best: r.best, win: r.win, noRide: r.noRide, at: Date.now() };
+        CPC.write('cpc-lastres', last); if (!r.noRide) CPC.addHistory(last);
+        flow = 'complete'; view = 'race'; render();
+      }
+      return;
+    }
+    if (type === 'reset' && /assigned|waiting|racing/.test(flow)) {
+      flow = 'idle'; seat = 0; notice = 'The screen started a new session. Scan a code to join.'; history.replaceState(null, '', location.pathname); render();
+    }
+  });
+
+  render();
+  CPC.send('hello', {});
+})();
+</script>
+</body>
+</html>
