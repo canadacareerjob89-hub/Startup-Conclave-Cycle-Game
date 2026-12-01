@@ -33,7 +33,7 @@ async function tick(n) {
   try {
     if (!r.sid) { await openSession(n); return; }
     const age = r.checked_at ? Date.now() - new Date(r.checked_at).getTime() : 1e9;
-    if (age < 2500) return;                               // several viewers polling: ask the service at most every 2.5 s
+    if (age < (r.status === "claimed" ? 600 : 2500)) return;   // several viewers polling: ask the service at most every 2.5 s (0.6 s while someone is signing in)
     let st;
     try { st = await authApi("GET", `/v1/sessions/${r.sid}`); }
     catch (e) { if (e.status === 404) { log(`bicycle ${n}: session expired, opening a new one`); await openSession(n); return; } throw e; }

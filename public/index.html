@@ -353,6 +353,7 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
   }
   /* the hosted version cannot push updates, so ask for the sign-in state every 2 s (harmless on the event server too) */
   var lastAuthJson = '';
+  function signingIn() { var s = lastAuth && lastAuth.seats; return !!(s && ((s[1] && s[1].status === 'claimed') || (s[2] && s[2].status === 'claimed'))); }
   function pollAuth() {
     return fetch('/api/auth/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
       var j = JSON.stringify(d); if (j === lastAuthJson) return; lastAuthJson = j; applyAuth(d);
@@ -360,7 +361,7 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
   }
   function detectAuth() {
     return fetch('/api/info').then(function (r) { return r.json(); }).then(function (d) { AUTH_ON = !!d.auth; })
-      .then(function () { return AUTH_ON ? pollAuth().then(function loop() { setTimeout(function () { pollAuth().then(loop); }, S.frame ? 8000 : document.hidden ? 8000 : 3000); }) : null; })   /* 3 s in the lobby, 8 s during a race or in a hidden tab */
+      .then(function () { return AUTH_ON ? pollAuth().then(function loop() { setTimeout(function () { pollAuth().then(loop); }, S.frame || document.hidden ? 8000 : signingIn() ? 1000 : 3000); }) : null; })   /* 3 s in the lobby, 1 s while someone is signing in, 8 s during a race or in a hidden tab */
       .catch(function () { /* no event server (static hosting): local sign-in */ });
   }
 
