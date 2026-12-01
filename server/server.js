@@ -150,6 +150,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Private-Network", "true");   // lets the hosted (Vercel) game page read this program on localhost
   const url = new URL(req.url, "http://x");
   if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
 
@@ -240,7 +241,11 @@ const server = http.createServer(async (req, res) => {
 //   -> the session shows the confirmed player's name and userId -> start -> events -> end with the result.
 // Only this server holds GAME_SECRET; browsers never talk to the auth service.
 const AUTH = { base: (process.env.AUTH_BASE_URL || "").replace(/\/+$/, ""), gameId: process.env.GAME_ID || process.env.CYCLING_GAME_ID || "", secret: process.env.GAME_SECRET || process.env.CYCLING_GAME_SECRET || "" };   // CYCLING_* names also accepted (shared servers)
-AUTH.on = !!(AUTH.base && AUTH.gameId && AUTH.secret) && !flag("no-auth");
+// SITE_URL (in auth.env or the environment) = the hosted game, e.g. https://your-project.vercel.app. Then this program is only the
+// hardware bridge: it reads the Pico, the browser opens the hosted game, and the hosted game takes the sensor data from here.
+// The hosted game does the sign-in itself (its own secret), so this program must not also open sign-in sessions.
+const SITE = (process.env.SITE_URL || "").replace(/\/+$/, "");
+AUTH.on = !!(AUTH.base && AUTH.gameId && AUTH.secret) && !flag("no-auth") && (!SITE || flag("auth"));
 const bikes = { 1: null, 2: null };      // per bicycle: {sid, qr, expiresAt, status, user, racing, ...}
 // The auth service keeps a session (and its players "in a game") open until it is ended, so the ids of our open sessions are
 // saved. After a restart or crash the old ones are ended with "quit" before new ones are created.
@@ -534,13 +539,18 @@ server.listen(PORT, "0.0.0.0", () => {
     console.log(`   Wrong address in the list? Start with  --host <the Wi-Fi address>  to choose it.`);
   }
   if (SERIAL || SERIAL_CMD) console.log(`   Sensors:          reading the Pico over USB (${SERIAL_CMD ? "test command" : SERIAL === "auto" ? "searching COM ports" : SERIAL})`);
-  console.log(AUTH.on ? `   Player sign-in:   central service (${AUTH.base}), game "${AUTH.gameId}"` : "   Player sign-in:   standalone (players type a name on their phone). For event passes add auth.env");
+  if (SITE && !AUTH.on) console.log("   Player sign-in:   done by the hosted game (nothing needed here)");
+  if (!(SITE && !AUTH.on)) console.log(AUTH.on ? `   Player sign-in:   central service (${AUTH.base}), game "${AUTH.gameId}"` : "   Player sign-in:   standalone (players type a name on their phone). For event passes add auth.env");
   console.log(`   Results saved in: ${DATA_DIR}`);
   console.log(`   Download results: http://localhost:${PORT}/api/export.csv`);
   console.log("   Keep this window open. Close it to stop the server.\n");
   startSerial();
   startAuth();
-  if (OPEN) openBrowser(ips.length ? `http://${ips[0]}:${PORT}/` : tv);
+  if (SITE && !flag("local-ui")) {
+    const hosted = `${SITE}/?bridge=${encodeURIComponent("http://localhost:" + PORT)}`;
+    console.log(`   Hosted game:      ${SITE}  (this program feeds it the bike data from here)`);
+    if (OPEN) openBrowser(hosted);
+  } else if (OPEN) openBrowser(ips.length ? `http://${ips[0]}:${PORT}/` : tv);
 });
 
 const brief = (r) => (r ? (r.cadence === undefined || r.cadence === null ? { speed: +r.speed || 0 } : { speed: +r.speed || 0, cadence: +r.cadence || 0 }) : null);

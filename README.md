@@ -179,3 +179,16 @@ Without `auth.env` (or with `--no-auth`) the older "type your name on your phone
   `AUTH_BASE_URL=http://localhost:4010`, `GAME_ID=cycling-power-challenge`, `GAME_SECRET=test-secret`. In the mock,
   `POST /mock/claim {"pairingId","userId","displayName"}` plays the part of an attendee scanning the QR.
 - In this mode the phone page (`join.html`) is not used; phone stats/history are not available.
+
+## Hardware with the hosted game (Vercel): the "bridge"
+
+The game screen can run from the hosted site while the bikes are plugged into **this** computer. Put `SITE_URL=https://<your-project>.vercel.app`
+in `auth.env` (see `auth.env.example`) and start `CyclingPowerChallenge.exe --serial`. The program then:
+- reads the Pico over USB and serves the readings on `http://localhost:3000` (`/events`, `/api/status`);
+- opens the hosted game with `?bridge=http://localhost:3000` (remembered by the browser; `?bridge=0` forgets it);
+- does **not** open sign-in sessions itself (the hosted game does, with its own secret), so no game secret is needed here.
+
+The hosted page runs the race and reads each bicycle's speed from the program. Sign-in, the leaderboard and the organisers' records
+are the hosted game's (Neon and the auth service). Needs Chrome or Edge on the same computer as the program; the browser may ask
+for permission to reach "other apps and services on this device" once. `--local-ui` opens the program's own screen instead.
+A different port: `--port 3001` and open the hosted game with `?bridge=http://localhost:3001`.

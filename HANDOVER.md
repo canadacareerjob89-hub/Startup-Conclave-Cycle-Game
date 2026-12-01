@@ -107,3 +107,13 @@ To go live:
   in a session. I keep a name next to the `userId` in the local leaderboard file. Is there an endpoint to look names up?
 - Storage: the guide asks games to store data in the shared Postgres. This program stores results in local files and
   reports to the auth service; moving to Postgres needs a Postgres driver bundled into the EXE (not done).
+
+---
+
+## Hardware with the hosted game (added)
+
+The recommended hardware test now uses the hosted site as the game screen: `auth.env` only needs `SITE_URL` (no game secret on the
+TV computer), and `CyclingPowerChallenge.exe --serial` reads the Pico and feeds the hosted page through `localhost`.
+Tested only with a simulated Pico and a stand-in sign-in service, with the page and the program on different addresses as in real use.
+**Not yet tested:** the real hosted site doing this, and Chrome's "local network" permission prompt on a real PC (allow it).
+The hosted site must be redeployed with the latest push for this to work.

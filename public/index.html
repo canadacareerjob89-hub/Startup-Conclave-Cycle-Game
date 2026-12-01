@@ -213,7 +213,17 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var QS = new URLSearchParams(location.search), DEMO = QS.get('demo') === '1';
   /* test deployments (Vercel, or ?test=1): keyboard riders instead of bike sensors */
-  var SRC = QS.get('source') || (/\.vercel\.app$/.test(location.hostname) || QS.get('test') === '1' ? 'keys' : 'sse'), TEST = SRC === 'keys' && !DEMO;
+  /* bridge: this page is hosted (Vercel) but the bikes are on THIS computer. CyclingPowerChallenge.exe reads the Pico and serves the
+     readings on localhost; ?bridge=1 (or ?bridge=http://localhost:3000) makes the race use them. It is remembered; ?bridge=0 forgets it. */
+  var BRIDGE = (function () {
+    var b = QS.get('bridge');
+    try { if (b === '0' || b === 'off') { localStorage.removeItem('cpc-bridge'); return ''; } if (b) localStorage.setItem('cpc-bridge', b); else b = localStorage.getItem('cpc-bridge'); } catch (e) { /* storage blocked */ }
+    if (!b) return '';
+    if (b === '1') b = 'http://localhost:3000';
+    b = b.replace(/\/+$/, '');
+    return b === location.origin ? '' : b;                  /* the program's own screen needs no bridge */
+  })();
+  var SRC = QS.get('source') || (BRIDGE ? 'sse' : /\.vercel\.app$/.test(location.hostname) || QS.get('test') === '1' ? 'keys' : 'sse'), TEST = SRC === 'keys' && !DEMO;
   var WIN_HOLD = 9000, RESULT_HOLD = 12000;
   var DURATION = Number(new URLSearchParams(location.search).get('duration')) || 60;
 
@@ -465,7 +475,7 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
     S.phase = 'countdown'; S.count = 3; S.hadRace = true; S.live = {}; S.out = {};
     authRace('start');
     var solo = !S.seats[1] ? 2 : !S.seats[2] ? 1 : 0;
-    var q = 'embed=1' + (solo ? '&solo=' + solo : '') + '&duration=' + DURATION + (QS.get('quality') ? '&quality=' + encodeURIComponent(QS.get('quality')) : '') + '&source=' + (DEMO ? 'demo' : SRC) + '&r1=' + encodeURIComponent(sn(1)) + '&r2=' + encodeURIComponent(sn(2));
+    var q = 'embed=1' + (solo ? '&solo=' + solo : '') + '&duration=' + DURATION + (QS.get('quality') ? '&quality=' + encodeURIComponent(QS.get('quality')) : '') + '&source=' + (DEMO ? 'demo' : SRC) + (BRIDGE && !DEMO ? '&url=' + encodeURIComponent(BRIDGE + '/events') : '') + '&r1=' + encodeURIComponent(sn(1)) + '&r2=' + encodeURIComponent(sn(2));
     var f = document.createElement('iframe');
     f.className = 'sprintframe'; f.title = 'Race'; f.setAttribute('allow', 'autoplay; fullscreen'); f.src = 'sprint/index.html?' + q;
     f.addEventListener('load', function () { f.focus(); });
@@ -587,6 +597,16 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
     T.d1 = setTimeout(function () { S.seats[1].ready = true; renderStations(); }, 1200);
     T.d2 = setTimeout(function () { S.seats[2].ready = true; renderStations(); checkStart(); }, 2400);
   });
+
+  /* ---------- hardware bridge: sensor link status and the live reading of each bike ---------- */
+  function pollBridge() {
+    fetch(BRIDGE + '/api/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      var age = d.lastDataMsAgo;
+      S.sensors = { link: age !== null && age !== undefined && age < 3000, r1: d.riders && d.riders[0], r2: d.riders && d.riders[1] };
+      renderSensors();
+    }).catch(function () { S.sensors = { link: false }; renderSensors(); });
+  }
+  if (BRIDGE && !DEMO) { pollBridge(); setInterval(pollBridge, 1000); }
 
   /* ---------- start ---------- */
   Promise.all([findBase(), detectAuth()]).then(function () { issue(1); issue(2); });
