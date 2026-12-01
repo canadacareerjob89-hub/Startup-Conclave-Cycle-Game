@@ -455,6 +455,8 @@ while ($true) {
 `;
 }
 
+let serialProc = null;
+process.on("exit", () => { try { if (serialProc) serialProc.kill(); } catch { /* already gone */ } });
 function startSerial() {
   if (!SERIAL && !SERIAL_CMD) return;
   let proc;
@@ -482,7 +484,7 @@ function startSerial() {
     if (serialState.status === "connected") console.log(`  [serial] ${serialState.port || "reader"} stopped (code ${code}). Retrying every 2 s – is the Pico plugged in and Thonny closed?`);
     setTimeout(startSerial, 2000);
   });
-  process.on("exit", () => { try { proc.kill(); } catch { /* already gone */ } });
+  serialProc = proc;
 }
 
 function onSerialLine(line) {

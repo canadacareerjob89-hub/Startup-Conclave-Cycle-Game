@@ -40,6 +40,17 @@ your job is to find out what works and what does not.**
 8. **Race and check:** the result shows on the TV and the leaderboard updates. Results are saved by the hosted game (database);
    `https://startup-conclave-cycle-game.vercel.app/api/export.csv` downloads every race as a spreadsheet.
 
+## If the program says "no sensor board found on COM1" (or the screen says SIGNAL LOST)
+
+The program found no Pico. Windows must first see the Pico as a serial port:
+1. Plug the Pico in with a **data** USB cable (some cables only charge). 
+2. Open **Device Manager > Ports (COM & LPT)**. You should see **USB Serial Device (COMx)** appear when the Pico is plugged in.
+   - If you see a drive called **RPI-RP2** instead, the Pico is in firmware mode: MicroPython is not installed (or the BOOTSEL button was held).
+     Install MicroPython on it from Thonny (Run > Configure interpreter > Install MicroPython), then save `pico_main.py` as `main.py`.
+   - If nothing appears, try another cable or USB port.
+3. Close Thonny (it holds the port), unplug and replug, and start the program again with `--serial`.
+A race that was already signed in when the game page opens waits for the **Start race** button (or the Space bar).
+
 ## Please report
 
 - Does each bicycle's reading on the TV match its wheel? Is the speed right (compare with a known speed)?
