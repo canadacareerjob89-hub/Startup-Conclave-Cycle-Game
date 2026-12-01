@@ -138,15 +138,20 @@ export class KeysSource {
 
 // ---------------------------------------------------------------- SSE (local server)
 export class SSESource {
-  constructor(h, url) { this.h = h; this.url = url || "/events"; }
+  constructor(h, url) { this.h = h; this.url = url || "/events"; this.last = 0; this.live = false; }
   start() {
     this.h.onStatus("connecting");
     this.es = new EventSource(this.url);
-    this.es.onopen = () => this.h.onStatus("live");
-    this.es.onerror = () => this.h.onStatus("down"); // EventSource reconnects by itself
-    this.es.onmessage = (e) => { try { dispatch(JSON.parse(e.data), this.h); } catch { /* ignore bad frame */ } };
+    this.es.onopen = () => this.h.onStatus("linked");     // reached the program; no bike data yet
+    this.es.onerror = () => { this.live = false; this.h.onStatus("down"); }; // EventSource reconnects by itself
+    this.es.onmessage = (e) => {
+      try { dispatch(JSON.parse(e.data), this.h); } catch { /* ignore bad frame */ }
+      this.last = performance.now();
+      if (!this.live) { this.live = true; this.h.onStatus("live"); }   // "live" only once readings actually arrive
+    };
+    this.watch = setInterval(() => { if (this.live && performance.now() - this.last > 3000) { this.live = false; this.h.onStatus("linked"); } }, 1000);
   }
-  stop() { this.es?.close(); }
+  stop() { this.es?.close(); clearInterval(this.watch); }
 }
 
 // ---------------------------------------------------------------- WebSocket (e.g. directly from the Pi)

@@ -60,7 +60,7 @@ function renderSourcePill() {
   const pill = $("#source-pill");
   pill.classList.toggle("live", sourceStatus === "live");
   pill.classList.toggle("down", sourceStatus === "down");
-  const label = { keys: "TEST MODE · KEYBOARD RIDERS", demo: "DEMO DATA", waiting: "DEMO · WAITING FOR SENSORS", live: "LIVE · SENSORS CONNECTED", connecting: "CONNECTING…", down: "SENSOR LINK DOWN – RETRYING" }[sourceStatus];
+  const label = { linked: "CONNECTED TO PROGRAM · NO BIKE DATA", keys: "TEST MODE · KEYBOARD RIDERS", demo: "DEMO DATA", waiting: "DEMO · WAITING FOR SENSORS", live: "LIVE · SENSORS CONNECTED", connecting: "CONNECTING…", down: "SENSOR LINK DOWN – RETRYING" }[sourceStatus];
   $("span", pill).textContent = label || sourceStatus;
 }
 
