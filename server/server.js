@@ -541,12 +541,13 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log("  ====================================================");
   console.log(`   TV screen:        ${tv}`);
   if (ips.length) {
-    console.log(`   Players (QR):     phones must be on the same Wi-Fi as this computer`);
+    if (!SITE && !AUTH.on) console.log(`   Players (QR):     phones must be on the same Wi-Fi as this computer`);   // only the old type-your-name mode needs this
+    else console.log("   Players (QR):     phones can use ANY network (mobile data is fine); they sign in with their event pass over the internet");
     if (!SERIAL && !SERIAL_CMD) {
       console.log("   On the Raspberry Pi, run:");
       for (const ip of ips) console.log(`      python3 cycle.py --server http://${ip}:${PORT}`);
     }
-    console.log(`   Wrong address in the list? Start with  --host <the Wi-Fi address>  to choose it.`);
+    if (!SITE && !AUTH.on) console.log(`   Wrong address in the list? Start with  --host <the Wi-Fi address>  to choose it.`);
   }
   if (SERIAL || SERIAL_CMD) console.log(`   Sensors:          reading the Pico over USB (${SERIAL_CMD ? "test command" : SERIAL === "auto" ? "searching COM ports" : SERIAL})`);
   if (SITE && !AUTH.on) console.log("   Player sign-in:   done by the hosted game (nothing needed here)");
