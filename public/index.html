@@ -214,7 +214,7 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
   var QS = new URLSearchParams(location.search), DEMO = QS.get('demo') === '1';
   /* test deployments (Vercel, or ?test=1): keyboard riders instead of bike sensors */
   var SRC = QS.get('source') || (/\.vercel\.app$/.test(location.hostname) || QS.get('test') === '1' ? 'keys' : 'sse'), TEST = SRC === 'keys' && !DEMO;
-  var SOLO_GRACE = 10, WIN_HOLD = 9000, RESULT_HOLD = 12000;
+  var WIN_HOLD = 9000, RESULT_HOLD = 12000;
   var DURATION = Number(new URLSearchParams(location.search).get('duration')) || 60;
 
   /* ---------- scale the stage ---------- */
@@ -259,8 +259,9 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
     if (pane === 'who') {
       var av = $('[data-av]', el);
       if (av.dataset.id !== p.id) { av.dataset.id = p.id; av.innerHTML = CPC.mono(p.name); $('[data-nm]', el).textContent = p.name; }
-      $('[data-wh]', el).textContent = p.ready ? 'Ready to ride' : 'Get on the bike';
-      $('[data-wp]', el).textContent = p.ready ? 'Waiting for every rider to be ready.' : 'Adjust the seat, then tap Ready on your phone.';
+      var other = S.seats[n === 1 ? 2 : 1];
+      $('[data-wh]', el).textContent = !other && p.ready ? 'Waiting for Player 0' + (n === 1 ? 2 : 1) : p.ready ? 'Ready to ride' : 'Get on the bike';
+      $('[data-wp]', el).textContent = !other ? 'The race starts when both riders have signed in.' : p.ready ? 'Waiting for every rider to be ready.' : 'Adjust the seat, then tap Ready on your phone.';
     }
     if (pane === 'idle') {
       var res = S.phase === 'results';
@@ -274,8 +275,7 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
         '<span>Leaderboard #' + o.rank + '</span><span>' + o.avg + ' W avg</span>' + (o.best ? '<span class="hl">Personal best</span>' : '') + (o.win ? '<span class="hl">Race winner</span>' : '');
     }
     var f = { qr: ['wait', 'Waiting for player'], idle: ['', S.phase === 'results' ? 'Next race soon' : 'Race in progress'], res: ['ok', S.out[n] && S.out[n].noRide ? 'Not recorded' : 'Result saved'] }[pane];
-    if (pane === 'who') f = p.ready ? ['ok', 'Ready'] : ['wait', 'Joined · ' + p.name.split(' ')[0]];
-    if (pane === 'qr' && T.grace && S.seats[n === 1 ? 2 : 1]) f = ['wait', 'Race starts in ' + S.count + 's · join now'];
+    if (pane === 'who') f = !S.seats[n === 1 ? 2 : 1] ? ['wait', 'Waiting for Player 0' + (n === 1 ? 2 : 1)] : p.ready ? ['ok', 'Ready'] : ['wait', 'Joined · ' + p.name.split(' ')[0]];
     if (pane === 'qr' && AUTH_ON) {
       $('[data-qh]', el).textContent = 'Scan with your event pass';
       $('[data-qp]', el).textContent = 'Open your pass on your phone and scan this code.';
@@ -453,17 +453,10 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
   }
   function checkStart() {
     if (S.phase !== 'lobby') return;
-    var joined = [1, 2].filter(function (n) { return S.seats[n]; });
-    var ready = joined.length && joined.every(function (n) { return S.seats[n].ready; });
-    if (!ready) { if (T.grace) { clearInterval(T.grace); delete T.grace; } renderStations(); return; }
-    if (joined.length === 2) return countdown();
-    if (T.grace) return;
-    S.count = SOLO_GRACE;                     /* one rider ready, other bike free: short wait for a second rider */
-    T.grace = setInterval(function () {
-      S.count--; renderStations(); broadcast();
-      if (S.count <= 0) { clearInterval(T.grace); delete T.grace; countdown(); }
-    }, 1000);
-    renderStations(); broadcast();
+    /* the race needs BOTH bicycles: two riders signed in and ready. One rider waits for the other, however long it takes. */
+    var ready = !!(S.seats[1] && S.seats[2] && S.seats[1].ready && S.seats[2].ready);
+    if (!ready) { renderStations(); return; }
+    countdown();
   }
   /* the real race: Neon Sprint runs full screen with the registered names and the live sensor feed */
   function countdown() {

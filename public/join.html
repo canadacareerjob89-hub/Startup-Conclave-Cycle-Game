@@ -268,7 +268,7 @@ form[data-join]{flex:1;display:flex;flex-direction:column}
         '<p class="lead">Hands on the bars. Eyes on the big screen.</p></div></section>';
     var solo = tv && tv.phase === 'lobby' && tv.count > 0;
     return '<section class="view"><div class="hero"><div class="ring' + pc() + '">' + CPC.mono(me.name) + '</div>' +
-      '<h1 style="margin-top:28px">You are ready</h1><p class="lead">' + (solo ? 'Waiting ' + tv.count + 's for a second rider, then the race starts.' : 'The race starts when every rider is ready.') + '</p></div>' +
+      '<h1 style="margin-top:28px">You are ready</h1><p class="lead">' + (solo ? 'Waiting ' + tv.count + 's for a second rider, then the race starts.' : 'The race starts when both riders are signed in and ready.') + '</p></div>' +
       '<div class="card riders">' + riderRows() + '</div></section>';
   }
   function vRacing() {

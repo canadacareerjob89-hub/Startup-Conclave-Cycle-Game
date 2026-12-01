@@ -14,8 +14,8 @@ End-to-end software for the two-bike challenge: players register on their phones
 1. The TV shows two QR codes (Player 01 / Player 02, one per bicycle) and the leaderboard.
 2. A player scans the code at their bike, types their name and taps **Join**. Their name appears on the TV.
 3. They get on the bike and tap **I'm ready**.
-4. When both riders are ready the race starts. If only one rider is ready, the TV waits 10 seconds for a
-   second rider, then starts anyway.
+4. The race starts only when **both** bicycles have a rider who is ready. A lone rider waits for the other one;
+   the race never starts with one rider.
 5. The TV plays the Neon Sprint: 3-2-1-GO, then 60 seconds. **Most energy (kJ) wins.** Names, speed, power,
    energy and the live energy gap are on screen. Phones show live power, energy and leaderboard rank.
 6. The winner screen plays, then the TV shows each rider's result and the leaderboard slides into its new
