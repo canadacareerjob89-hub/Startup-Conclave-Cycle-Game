@@ -15,3 +15,6 @@ handover-signin/
 handover*.zip
 *.exe
 mains.py
+*.zip
+FINAL-tester-pack/
+tester-pack/
