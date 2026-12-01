@@ -70,9 +70,25 @@ const ctx = canvas.getContext("2d");
 let riders3d = null;
 try { riders3d = new RiderRenderer($("#stage"), $("#hud"), THEMES); }
 catch (e) { console.error("3D riders unavailable (WebGL disabled?)", e); }
+// ------------------------------------------------------------------ automatic quality
+// The display measures its own frame rate while it runs and lowers resolution and effects until it is smooth, so it
+// copes with weak graphics cards. The level is remembered for the next race. Force one with ?quality=0..3 (0 = best).
+const QKEY = "neon-sprint-quality";
+const QSCALE = [1, 0.85, 0.7, 0.5];            // render resolution multiplier per level
+let qLevel = 0;
+try {
+  const forced = new URLSearchParams(location.search).get("quality");
+  qLevel = forced !== null && forced !== "auto" ? Math.max(0, Math.min(3, Number(forced) || 0)) : Math.max(0, Math.min(3, Number(localStorage.getItem(QKEY)) || 0));
+} catch { /* storage unavailable */ }
+const qAuto = new URLSearchParams(location.search).get("quality") === null || new URLSearchParams(location.search).get("quality") === "auto";
+{ // glow effects (canvas shadowBlur) are expensive: switch them off from level 2
+  const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "shadowBlur");
+  Object.defineProperty(CanvasRenderingContext2D.prototype, "shadowBlur", { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, qLevel >= 2 ? 0 : v); } });
+}
+
 let W = 0, H = 0, DPR = 1;
 function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  DPR = Math.min(window.devicePixelRatio || 1, 1.5) * QSCALE[qLevel];
   W = canvas.clientWidth; H = canvas.clientHeight;
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
   riders3d?.resize(W / 2, H, DPR);
@@ -80,6 +96,21 @@ function resize() {
 }
 window.addEventListener("resize", resize);
 resize();
+riders3d?.setQuality(qLevel);
+const qWin = { n: 0, t: 0, skip: 2, drops: 0 };
+function watchFrameRate(rawDt) {
+  if (!qAuto || qLevel >= 3 || document.visibilityState !== "visible") return;
+  qWin.n++; qWin.t += rawDt;
+  if (qWin.t < 1.2) return;
+  const fps = qWin.n / qWin.t; qWin.n = 0; qWin.t = 0;
+  if (qWin.skip > 0) { qWin.skip--; return; }               // ignore the first windows (shaders compiling, page loading)
+  if (fps < 42) {
+    qLevel++; qWin.skip = 1;
+    try { localStorage.setItem(QKEY, String(qLevel)); } catch { /* ignore */ }
+    console.info(`[quality] ${fps.toFixed(0)} fps: lowering to level ${qLevel}`);
+    resize(); riders3d?.setQuality(qLevel);
+  }
+}
 
 // ------------------------------------------------------------------ audio (tiny synth beeps, no assets)
 let audio;
@@ -215,7 +246,7 @@ function updateHUD(dt) {
     const ep = clamp(r.energy / goal, 0, 1) * 100;
     u.barFill.style.width = `${ep}%`;
     u.barMark.style.left = `calc(${ep}% - .15rem)`;
-    drawWave(u.wave, r, THEMES[i]);
+    if (qLevel < 3) drawWave(u.wave, r, THEMES[i]);
   });
 }
 
@@ -246,7 +277,9 @@ let histAcc = 0;
 function frame(now) {
   // dt is capped to keep animation stable; scoring uses real race time (idt) so energy and
   // distance stay correct even if the display PC drops frames
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const rawDt = (now - last) / 1000;
+  const dt = Math.min(0.05, rawDt); last = now;
+  watchFrameRate(rawDt);
   let idt = 0;
 
   if (race.phase === "racing") {

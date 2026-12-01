@@ -381,6 +381,22 @@ export class RiderRenderer {
 
   resize(halfW, h, dpr) { for (const l of this.lanes) l.resize(halfW, h, dpr); this.w = halfW; this.h = h; }
 
+  // quality 0 = full, 1 = smaller/cheaper shadows, 2+ = no real-time shadows (the biggest saving on weak graphics cards)
+  setQuality(level) {
+    for (const l of this.lanes) {
+      const sh = l.sun.shadow;
+      if (level >= 1) {
+        sh.mapSize.set(1024, 1024);
+        if (sh.map) { sh.map.dispose(); sh.map = null; }
+        l.renderer.shadowMap.type = THREE.PCFShadowMap;
+      }
+      if (level >= 2 && l.renderer.shadowMap.enabled) {
+        l.renderer.shadowMap.enabled = false;
+        l.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
+      }
+    }
+  }
+
   // o: { phase, lean, intensity, stand, wheel, lead (-1..1), ghost: null | { gapM, phase, wheel } }
   // returns the rear-tyre contact point in lane pixels + pixels-per-metre there (for 2D sparks etc.)
   render(i, o) {

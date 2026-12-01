@@ -141,6 +141,7 @@ body{overflow:hidden;background:
 /* ---------- the race (Neon Sprint) runs full screen on top of the lobby ---------- */
 .sprintframe{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:#05010f;opacity:0;transition:opacity .6s var(--ease)}
 .sprintframe.on{opacity:1}
+body.racing .stage{visibility:hidden}   /* the race covers the screen: do not paint the lobby underneath */
 
 /* ---------- small screens: leaderboard only ---------- */
 @media (max-width:899px){
@@ -470,11 +471,12 @@ body{overflow:hidden;background:
     S.phase = 'countdown'; S.count = 3; S.hadRace = true; S.live = {}; S.out = {};
     authRace('start');
     var solo = !S.seats[1] ? 2 : !S.seats[2] ? 1 : 0;
-    var q = 'embed=1' + (solo ? '&solo=' + solo : '') + '&duration=' + DURATION + '&source=' + (DEMO ? 'demo' : SRC) + '&r1=' + encodeURIComponent(sn(1)) + '&r2=' + encodeURIComponent(sn(2));
+    var q = 'embed=1' + (solo ? '&solo=' + solo : '') + '&duration=' + DURATION + (QS.get('quality') ? '&quality=' + encodeURIComponent(QS.get('quality')) : '') + '&source=' + (DEMO ? 'demo' : SRC) + '&r1=' + encodeURIComponent(sn(1)) + '&r2=' + encodeURIComponent(sn(2));
     var f = document.createElement('iframe');
     f.className = 'sprintframe'; f.title = 'Race'; f.setAttribute('allow', 'autoplay; fullscreen'); f.src = 'sprint/index.html?' + q;
     f.addEventListener('load', function () { f.focus(); });
     document.body.appendChild(f); S.frame = f;
+    setTimeout(function () { if (S.frame === f) document.body.classList.add('racing'); }, 900);
     requestAnimationFrame(function () { requestAnimationFrame(function () { f.classList.add('on'); }); });
     renderStations(); broadcast();
     T.wd = setTimeout(function () { abort('The race screen did not start.'); }, 20000);
@@ -523,7 +525,7 @@ body{overflow:hidden;background:
   }
   function hideFrame() {
     var f = S.frame; if (!f) return;
-    S.frame = null; f.classList.remove('on'); setTimeout(function () { f.remove(); }, 700);
+    S.frame = null; document.body.classList.remove('racing'); f.classList.remove('on'); setTimeout(function () { f.remove(); }, 700);
     renderStations(); renderBoard();                     /* the new order slides into place as the race screen fades */
     T.back = setTimeout(reset, RESULT_HOLD);
   }
@@ -533,6 +535,7 @@ body{overflow:hidden;background:
     if (stopped) authRace('abort');           /* closes their sessions so the organisers see the race was stopped */
     clearTimers();
     if (S.frame) { S.frame.remove(); S.frame = null; }
+    document.body.classList.remove('racing');
     S.phase = 'lobby'; S.seats = { 1: null, 2: null }; S.count = 0; S.live = {}; S.out = {}; S.hadRace = false;
     issue(1); issue(2); renderStations();
     loadBoard();
