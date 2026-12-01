@@ -13,7 +13,6 @@ function readPlayer(st) {
 
 // Only one request at a time works on a bicycle (so two open TV pages cannot create two sessions).
 async function lock(n) {
-  await q("insert into cpc_bikes(n) values($1) on conflict do nothing", [n]);
   const r = await q("update cpc_bikes set lock_until = now() + interval '6 seconds' where n = $1 and (lock_until is null or lock_until < now()) returning *", [n]);
   return r[0] || null;
 }
@@ -34,7 +33,7 @@ async function tick(n) {
   try {
     if (!r.sid) { await openSession(n); return; }
     const age = r.checked_at ? Date.now() - new Date(r.checked_at).getTime() : 1e9;
-    if (age < 1500) return;                               // several viewers polling: ask the service at most every 1.5 s
+    if (age < 2500) return;                               // several viewers polling: ask the service at most every 2.5 s
     let st;
     try { st = await authApi("GET", `/v1/sessions/${r.sid}`); }
     catch (e) { if (e.status === 404) { log(`bicycle ${n}: session expired, opening a new one`); await openSession(n); return; } throw e; }

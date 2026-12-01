@@ -360,7 +360,7 @@ body.racing .stage{visibility:hidden}   /* the race covers the screen: do not pa
   }
   function detectAuth() {
     return fetch('/api/info').then(function (r) { return r.json(); }).then(function (d) { AUTH_ON = !!d.auth; })
-      .then(function () { return AUTH_ON ? pollAuth().then(function () { setInterval(pollAuth, 2000); }) : null; })
+      .then(function () { return AUTH_ON ? pollAuth().then(function loop() { setTimeout(function () { pollAuth().then(loop); }, S.frame ? 8000 : document.hidden ? 8000 : 3000); }) : null; })   /* 3 s in the lobby, 8 s during a race or in a hidden tab */
       .catch(function () { /* no event server (static hosting): local sign-in */ });
   }
 

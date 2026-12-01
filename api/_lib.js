@@ -49,6 +49,7 @@ const SCHEMA = [
   `create table if not exists cpc_bikes (n int primary key, sid text, qr text, expires_at timestamptz, status text not null default 'starting',
      user_id text, display_name text, racing boolean not null default false, hb_at timestamptz, checked_at timestamptz, lock_until timestamptz, err text)`,
   `alter table cpc_bikes add column if not exists paired_at timestamptz`,
+  `insert into cpc_bikes (n) values (1), (2) on conflict do nothing`,        // both bicycle rows exist from the start: saves two writes per poll
   `create table if not exists cpc_board (id text primary key, name text not null, energy double precision not null, avg int, peak int,
      races int not null default 0, at timestamptz not null default now())`,
   `create table if not exists cpc_races (id bigserial primary key, at timestamptz not null default now(), user_id text not null, name text, seat int,
