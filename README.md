@@ -167,8 +167,13 @@ Without `auth.env` (or with `--no-auth`) the older "type your name on your phone
 - The program (never the browser) holds `GAME_SECRET` and talks to the service. QR codes are renewed automatically.
 - Each race is reported to the organisers' central system: the session ends with `score` = energy in **joules**,
   `result` (win / finished) and `stats` {bicycle, energy_kj, avg_w, peak_w, distance_m, duration_s, rank, personal_best, winner};
-  events `race_countdown`, `race_start`, `race_end` are sent too. If a race is stopped (Ctrl+R) the session ends with reason `timeout` (the live service rejects `aborted`).
+  events `race_countdown`, `race_start`, `race_end` are sent too. `playerScores` [{slot 1, score}] is sent too. If a race is stopped (Ctrl+R) the session ends with reason `quit`.
+  (Valid end reasons per the guide: `finished`, `quit`, `timeout`, `player_left`; anything else is rejected.)
 - Players are identified only by the service's `userId`; the saved leaderboard and `races.jsonl` use it as the ID.
+- A session stays open on the service until it is ended and keeps its players "in a game" in every game. So the ids of open sessions are
+  saved (`datauth-sessions.json`) and, after a crash or restart, ended with `quit` before new ones are created. Closing the window also
+  tries to end them. A QR that expires, is used or is released is replaced straight away. A lone signed-in rider whose partner never
+  arrives is dropped by the service after its lobby timeout (180 s by default) and the TV returns to the QR.
 - If the service is unreachable the TV says "Sign-in service offline – retrying" and recovers on its own.
 - Test without the real service: `node scripts/mock-auth.js` (stand-in following the onboarding guide), set
   `AUTH_BASE_URL=http://localhost:4010`, `GAME_ID=cycling-power-challenge`, `GAME_SECRET=test-secret`. In the mock,

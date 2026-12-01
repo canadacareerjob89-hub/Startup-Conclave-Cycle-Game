@@ -23,6 +23,7 @@ http.createServer((req, res) => {
     let body = {}; try { body = JSON.parse(Buffer.concat(chunks).toString() || "{}"); } catch { /* empty */ }
     const p = u.pathname;
     if (p === "/mock/dump") return send(res, 200, { sessions, events });
+    if (p === "/mock/release" && req.method === "POST") { const pr = pairings[body.pairingId]; if (pr) pr.status = "released"; return send(res, 200, { ok: true }); }   // a claim that timed out
     if (p === "/mock/claim" && req.method === "POST") {
       const pr = pairings[body.pairingId];
       if (!pr) return err(res, 404, "PAIRING_NOT_FOUND");
@@ -61,7 +62,7 @@ http.createServer((req, res) => {
       if (sub === "/heartbeat" && req.method === "POST") { s.lastHeartbeat = Date.now(); return send(res, 204); }
       if (sub === "/end" && req.method === "POST") {
         if (s.status === "ended") return err(res, 409, "INVALID_STATE");
-        if (!["finished", "timeout"].includes(body.endReason)) return err(res, 400, "INVALID_REQUEST");   // like the live service (it rejected "aborted")
+        if (!["finished", "quit", "timeout", "player_left"].includes(body.endReason)) return err(res, 400, "INVALID_REQUEST");   // per the guide
         s.status = "ended"; s.endedAt = new Date().toISOString(); s.end = body; notify(s.sessionId); return send(res, 200, state(s));
       }
     }

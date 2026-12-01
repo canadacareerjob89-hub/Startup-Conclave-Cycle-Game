@@ -242,6 +242,26 @@ const server = http.createServer(async (req, res) => {
 const AUTH = { base: (process.env.AUTH_BASE_URL || "").replace(/\/+$/, ""), gameId: process.env.GAME_ID || process.env.CYCLING_GAME_ID || "", secret: process.env.GAME_SECRET || process.env.CYCLING_GAME_SECRET || "" };   // CYCLING_* names also accepted (shared servers)
 AUTH.on = !!(AUTH.base && AUTH.gameId && AUTH.secret) && !flag("no-auth");
 const bikes = { 1: null, 2: null };      // per bicycle: {sid, qr, expiresAt, status, user, racing, ...}
+// The auth service keeps a session (and its players "in a game") open until it is ended, so the ids of our open sessions are
+// saved. After a restart or crash the old ones are ended with "quit" before new ones are created.
+const SESS_FILE = path.join(DATA_DIR, "auth-sessions.json");
+function saveSessions() { try { fs.writeFileSync(SESS_FILE, JSON.stringify({ 1: bikes[1] && bikes[1].sid || null, 2: bikes[2] && bikes[2].sid || null })); } catch { /* not critical */ } }
+async function endStale() {
+  let old = {}; try { old = JSON.parse(fs.readFileSync(SESS_FILE, "utf8")); } catch { /* nothing saved */ }
+  for (const sid of Object.values(old)) if (sid) {
+    try { await authApi("POST", `/v1/sessions/${sid}/end`, { endReason: "quit" }); alog("closed a session left open by the previous run"); }
+    catch { /* already ended or unknown */ }
+  }
+  try { fs.unlinkSync(SESS_FILE); } catch { /* none */ }
+}
+let closing = false;
+async function endAllOnExit() {            // best effort when the window is closed; endStale() is the safety net
+  if (closing || !AUTH.on) return; closing = true;
+  await Promise.all([1, 2].map((n) => (bikes[n] && bikes[n].sid ? authApi("POST", `/v1/sessions/${bikes[n].sid}/end`, { endReason: "quit" }).catch(() => {}) : null)));
+  try { fs.unlinkSync(SESS_FILE); } catch { /* none */ }
+  process.exit(0);
+}
+for (const sig of ["SIGINT", "SIGHUP", "SIGBREAK", "SIGTERM"]) process.on(sig, endAllOnExit);
 let authOk = true, authMsg = "";
 
 async function authApi(method, p, body) {
@@ -272,7 +292,7 @@ async function newPairing(n) {
   const b = bikes[n]; if (!b) return;
   clearTimeout(b.rot);
   const r = await authApi("POST", `/v1/sessions/${b.sid}/pairings`, { slot: 1 });
-  b.qr = r.qrUrl; b.expiresAt = r.expiresAt;
+  b.qr = r.qrUrl; b.expiresAt = r.expiresAt; b.pairedAt = Date.now();
   const ms = Math.max(5000, Date.parse(r.expiresAt) - Date.now() - 8000);          // fresh QR shortly before this one expires
   b.rot = setTimeout(() => { if (bikes[n] === b && b.status === "unclaimed") newPairing(n).catch((e) => alog("QR refresh failed:", e.message)); }, isFinite(ms) ? ms : 60000);
   publishAuth();
@@ -292,11 +312,13 @@ async function refresh(n) {
     authOk = true; authMsg = "";
     if (st.status === "ended" && !b.ending) { return reopen(n, "session ended by the service"); }
     const user = readPlayer(st);
-    const claimed = (Array.isArray(st.pairings) ? st.pairings : []).some((x) => x.status === "claimed");
+    const pairs = Array.isArray(st.pairings) ? st.pairings : [];
+    const claimed = pairs.some((x) => x.status === "claimed");
+    const livePairing = pairs.some((x) => x.status === "unclaimed" || x.status === "claimed");
     const was = b.status;
     b.user = user && user.userId && user.displayName ? user : null;
     b.status = b.user ? "confirmed" : claimed ? "claimed" : "unclaimed";
-    if (was === "claimed" && b.status === "unclaimed") newPairing(n).catch(() => {});   // claim fell through: new QR
+    if (b.status === "unclaimed" && pairs.length && !livePairing && Date.now() - (b.pairedAt || 0) > 3000) newPairing(n).catch(() => {});   // QR expired, used or released: new one
     if (b.status === "confirmed" && was !== "confirmed") alog(`bicycle ${n}: ${b.user.displayName} signed in`);
     publishAuth();
   } catch (e) {
@@ -324,6 +346,7 @@ async function openBike(n) {
     if (!sid) throw new Error("the service did not return a session id");
     const b = bikes[n] = { n, sid, qr: null, expiresAt: null, status: "unclaimed", user: null, racing: false, abort: new AbortController() };
     await newPairing(n);
+    saveSessions();
     watch(n, b);
     b.poll = setInterval(() => refresh(n), 4000);                      // safety net in case a push is missed
     authOk = true; authMsg = ""; publishAuth(true);
@@ -334,7 +357,7 @@ async function openBike(n) {
   }
 }
 function closeBike(b) { b.closed = true; clearTimeout(b.rot); clearInterval(b.poll); clearInterval(b.hb); try { b.abort.abort(); } catch { /* done */ } }
-function reopen(n, why) { alog(`bicycle ${n}: new session (${why})`); const b = bikes[n]; if (b) closeBike(b); bikes[n] = null; publishAuth(true); return openBike(n); }
+function reopen(n, why) { alog(`bicycle ${n}: new session (${why})`); const b = bikes[n]; if (b) closeBike(b); bikes[n] = null; saveSessions(); publishAuth(true); return openBike(n); }
 
 // TV -> server: race milestones become the organisers' session records
 async function authRace(action, body) {
@@ -346,7 +369,7 @@ async function authRace(action, body) {
         await authApi("POST", `/v1/sessions/${b.sid}/start`);
         b.racing = true; b.ending = false;
         authApi("POST", "/v1/events", { sessionId: b.sid, events: [{ type: "race_countdown", ts: new Date().toISOString(), payload: { bicycle: n } }] }).catch(() => {});
-        b.hb = setInterval(() => authApi("POST", `/v1/sessions/${b.sid}/heartbeat`).catch(() => {}), 20000);
+        b.hb = setInterval(() => authApi("POST", `/v1/sessions/${b.sid}/heartbeat`).catch(() => {}), 30000);
       } else if (action === "go" && b.racing) {
         await authApi("POST", "/v1/events", { sessionId: b.sid, events: [{ type: "race_start", ts: new Date().toISOString(), payload: { bicycle: n, duration_s: body.duration } }] });
       } else if (action === "end" && b.racing) {
@@ -354,16 +377,18 @@ async function authRace(action, body) {
         const payload = r ? { bicycle: n, energy_kj: r.energy, avg_w: r.avg, peak_w: r.peak, distance_m: r.dist, duration_s: r.duration, rank: r.rank, personal_best: !!r.best, winner: !!r.win } : { bicycle: n };
         await authApi("POST", "/v1/events", { sessionId: b.sid, events: [{ type: "race_end", ts: new Date().toISOString(), payload }] }).catch(() => {});
         const score = r ? Math.round(r.energy * 1000) : 0;                           // score = energy in joules
-        try { await authApi("POST", `/v1/sessions/${b.sid}/end`, { endReason: "finished", score, result: r && r.win ? "win" : "finished", stats: payload }); }
+        try { await authApi("POST", `/v1/sessions/${b.sid}/end`, { endReason: "finished", score, result: r && r.win ? "win" : "finished", stats: payload, playerScores: [{ slot: 1, score }] }); }
         catch (e) {
-          if (e.status !== 400) throw e;                                             // the service rejected the detailed body: still close the session with the score
-          alog(`bicycle ${n}: detailed result refused (${e.message}); sending score only`);
-          await authApi("POST", `/v1/sessions/${b.sid}/end`, { endReason: "finished", score });
+          if (e.status === 409) { /* INVALID_STATE: already ended, nothing left to do */ }
+          else if (e.status === 400) {                                               // detailed body refused: still close the session with the score
+            alog(`bicycle ${n}: detailed result refused (${e.message}); sending score only`);
+            await authApi("POST", `/v1/sessions/${b.sid}/end`, { endReason: "finished", score }).catch((e2) => { if (e2.status !== 409) throw e2; });
+          } else throw e;
         }
         alog(`bicycle ${n}: ${b.user.displayName} finished, ${r ? r.energy : 0} kJ reported`);
       } else if (action === "abort") {
         b.ending = true; clearInterval(b.hb);
-        await authApi("POST", `/v1/sessions/${b.sid}/end`, { endReason: "timeout" });   // the live service accepts "finished" and "timeout" (it rejects "aborted")
+        await authApi("POST", `/v1/sessions/${b.sid}/end`, { endReason: "quit" }).catch((e) => { if (e.status !== 409) throw e; });   // valid reasons: finished, quit, timeout, player_left
       } else continue;
       out.push(n);
     } catch (e) { alog(`bicycle ${n}: ${action} failed (${e.message})`); }
@@ -375,7 +400,7 @@ async function authRace(action, body) {
 function startAuth() {
   if (!AUTH.on) return;
   alog(`using ${AUTH.base} as game "${AUTH.gameId}"`);
-  openBike(1); openBike(2);
+  endStale().then(() => { openBike(1); openBike(2); });
 }
 
 // ---------------------------------------------------------------- USB serial input (Pico)

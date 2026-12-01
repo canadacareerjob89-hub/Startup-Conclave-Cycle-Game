@@ -100,7 +100,7 @@ To go live:
 **Questions to settle with the auth admin** (my code guesses where the guide is silent):
 - Field names: I read the new session id as `sessionId`, players as `players[].userId` and `players[].displayName`,
   and a claimed pairing as `pairings[].status = "claimed"`. If the real names differ, change `readPlayer`/`refresh` in `server/server.js`.
-- `POST .../end`: I send `endReason`, `score` (energy in joules), `result` and `stats`. On the live service `finished` and `timeout` were confirmed as valid end reasons (`aborted`, `abandoned`, `cancelled` are rejected), but **the full result body (result/stats) has not yet been tested live** - if it is refused the program falls back to sending only `endReason` and `score`. Is that what the organisers want?
+- `POST .../end`: I send `endReason`, `score` (energy in joules), `result` and `stats`. Per the updated guide the valid end reasons are `finished`, `quit`, `timeout`, `player_left`, and kiosk games may send `playerScores` (done: slot 1 = the energy in joules). **The full result body (result/stats/playerScores) has not yet been tested live** - if it is refused the program falls back to sending only `endReason` and `score`. Is that what the organisers want?
   Is there a per-player score field to fill (`session_players.score`)?
 - One session per bicycle (1 slot each) so a single rider can race. Is that acceptable, or must both riders share a 2-slot session?
 - Leaderboard names: the guide says names come from the session, but a leaderboard needs names of people who are no longer

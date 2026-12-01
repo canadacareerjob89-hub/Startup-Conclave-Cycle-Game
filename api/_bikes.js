@@ -24,7 +24,7 @@ async function openSession(n) {
   const sid = s.sessionId || s.session_id || s.sid || s.id;
   if (!sid) throw new Error("the service did not return a session id");
   const p = await authApi("POST", `/v1/sessions/${sid}/pairings`, { slot: 1 });
-  await q("update cpc_bikes set sid=$2, qr=$3, expires_at=$4, status='unclaimed', user_id=null, display_name=null, racing=false, err=null, checked_at=now() where n=$1",
+  await q("update cpc_bikes set sid=$2, qr=$3, expires_at=$4, paired_at=now(), status='unclaimed', user_id=null, display_name=null, racing=false, err=null, checked_at=now() where n=$1",
     [n, sid, p.qrUrl, p.expiresAt]);
 }
 
@@ -40,15 +40,19 @@ async function tick(n) {
     catch (e) { if (e.status === 404) { log(`bicycle ${n}: session expired, opening a new one`); await openSession(n); return; } throw e; }
     if (st.status === "ended") { log(`bicycle ${n}: session ended by the service, opening a new one`); await openSession(n); return; }
     const pl = readPlayer(st);
-    const claimed = (Array.isArray(st.pairings) ? st.pairings : []).some((x) => x.status === "claimed");
+    const pairs = Array.isArray(st.pairings) ? st.pairings : [];
+    const claimed = pairs.some((x) => x.status === "claimed");
+    const livePairing = pairs.some((x) => x.status === "unclaimed" || x.status === "claimed");
     const status = pl && pl.userId && pl.displayName ? "confirmed" : claimed ? "claimed" : "unclaimed";
     await q("update cpc_bikes set status=$2, user_id=$3, display_name=$4, checked_at=now(), err=null where n=$1",
       [n, status, status === "confirmed" ? pl.userId : null, status === "confirmed" ? pl.displayName : null]);
-    if (status === "unclaimed" && r.expires_at && new Date(r.expires_at).getTime() - Date.now() < 20000) {      // fresh QR before this one expires
+    const expiring = r.expires_at && new Date(r.expires_at).getTime() - Date.now() < 20000;
+    const dead = pairs.length > 0 && !livePairing && (!r.paired_at || Date.now() - new Date(r.paired_at).getTime() > 3000);   // expired, used or released
+    if (status === "unclaimed" && (expiring || dead)) {                                                          // a fresh QR
       const p = await authApi("POST", `/v1/sessions/${r.sid}/pairings`, { slot: 1 });
-      await q("update cpc_bikes set qr=$2, expires_at=$3 where n=$1", [n, p.qrUrl, p.expiresAt]);
+      await q("update cpc_bikes set qr=$2, expires_at=$3, paired_at=now() where n=$1", [n, p.qrUrl, p.expiresAt]);
     }
-    if (r.racing && (!r.hb_at || Date.now() - new Date(r.hb_at).getTime() > 15000)) {                          // keep a running race alive
+    if (r.racing && (!r.hb_at || Date.now() - new Date(r.hb_at).getTime() > 30000)) {                          // keep a running race alive
       await authApi("POST", `/v1/sessions/${r.sid}/heartbeat`).catch(() => {});
       await q("update cpc_bikes set hb_at=now() where n=$1", [n]);
     }
@@ -89,15 +93,17 @@ async function race(action, b) {
         const payload = x ? { bicycle: n, energy_kj: x.energy, avg_w: x.avg, peak_w: x.peak, distance_m: x.dist, duration_s: x.duration, rank: x.rank, personal_best: !!x.best, winner: !!x.win } : { bicycle: n };
         await ev("race_end", payload).catch(() => {});
         const score = x ? Math.round(x.energy * 1000) : 0;                         // score = energy in joules
-        try { await authApi("POST", `/v1/sessions/${r.sid}/end`, { endReason: "finished", score, result: x && x.win ? "win" : "finished", stats: payload }); }
+        try { await authApi("POST", `/v1/sessions/${r.sid}/end`, { endReason: "finished", score, result: x && x.win ? "win" : "finished", stats: payload, playerScores: [{ slot: 1, score }] }); }
         catch (e) {
-          if (e.status !== 400) throw e;                                           // detailed result refused: still close with the score
-          log(`bicycle ${n}: detailed result refused (${e.message}); sending score only`);
-          await authApi("POST", `/v1/sessions/${r.sid}/end`, { endReason: "finished", score });
+          if (e.status === 409) { /* INVALID_STATE: already ended, nothing left to do */ }
+          else if (e.status === 400) {                                             // detailed body refused: still close with the score
+            log(`bicycle ${n}: detailed result refused (${e.message}); sending score only`);
+            await authApi("POST", `/v1/sessions/${r.sid}/end`, { endReason: "finished", score }).catch((e2) => { if (e2.status !== 409) throw e2; });
+          } else throw e;
         }
         await q("update cpc_bikes set sid=null, qr=null, status='starting', user_id=null, display_name=null, racing=false where n=$1", [n]);
       } else if (action === "abort") {
-        await authApi("POST", `/v1/sessions/${r.sid}/end`, { endReason: "timeout" });   // the live service accepts "finished" and "timeout"
+        await authApi("POST", `/v1/sessions/${r.sid}/end`, { endReason: "quit" }).catch((e) => { if (e.status !== 409) throw e; });   // valid reasons: finished, quit, timeout, player_left
         await q("update cpc_bikes set sid=null, qr=null, status='starting', user_id=null, display_name=null, racing=false where n=$1", [n]);
       } else continue;
       done.push(n);
