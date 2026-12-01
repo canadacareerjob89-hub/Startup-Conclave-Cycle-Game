@@ -34,7 +34,10 @@ const PORT = Number(opt("port", process.env.PORT)) || 3000;
 const OPEN = !flag("no-open") && process.env.NO_OPEN !== "1";
 const KIOSK = flag("kiosk");
 // USB serial input (Raspberry Pi Pico running pi/pico_main.py). "--serial" alone = find the port automatically.
-const SERIAL = (() => { const i = argv.indexOf("--serial"); if (i < 0) return null; const v = argv[i + 1]; return v && !v.startsWith("--") ? v : "auto"; })();
+const IS_EXE = (() => { try { return require("node:sea").isSea(); } catch { return false; } })();
+// The packaged program on Windows searches for the Pico by itself (so a double-click is enough). --no-serial turns that off;
+// --serial COM5 names a port. Running from source (node server/server.js) only reads USB when --serial is given.
+const SERIAL = (() => { const i = argv.indexOf("--serial"); if (i < 0) return IS_EXE && process.platform === "win32" && !flag("no-serial") && !argv.includes("--serial-cmd") ? "auto" : null; const v = argv[i + 1]; return v && !v.startsWith("--") ? v : "auto"; })();
 const SERIAL_CMD = opt("serial-cmd", null);   // test hook: run any command whose output lines are sensor JSON
 const HOST = opt("host", process.env.CPC_HOST);   // venue address for the QR codes, e.g. --host 192.168.1.50
 const lanIps = () => (HOST ? [HOST] : Object.values(os.networkInterfaces()).flat().filter((n) => n && n.family === "IPv4" && !n.internal).map((n) => n.address));

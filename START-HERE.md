@@ -1,4 +1,4 @@
-# Cycling Power Challenge: tester pack (start here)
+﻿# Cycling Power Challenge: tester pack (start here)
 
 Two cycles, each with a wheel sensor, connected to a Raspberry Pi Pico. A TV computer runs the game. Two riders sign in with
 their event pass (QR), race for 60 seconds, and the most energy (kJ) wins. **Nothing here has been tried on real hardware yet;
@@ -24,11 +24,7 @@ your job is to find out what works and what does not.**
 4. **No settings file is needed.** The program already points at the hosted game, `https://startup-conclave-cycle-game.vercel.app`.
    Sign-in is done by the hosted site, so there is **no game secret** on this computer. The TV computer needs internet, and so do the
    players' phones (the QR opens the sign-in service on the internet; the venue Wi-Fi must allow it, or use mobile data).
-5. **Start the program.** In PowerShell, in this folder:
-
-```
-.\CyclingPowerChallenge.exe --serial
-```
+5. **Start the program: double-click START.bat** (or CyclingPowerChallenge.exe; both search for the Pico by themselves).
 
    Allow the firewall prompt (private networks). The black window must say **Hosted game: https://...vercel.app** and
    **reading the Pico on COMx**. Leave it open. Your browser then opens the **hosted game** (a `vercel.app` address, with `?bridge=...` at the end). If it opens an address starting with `http://10.` or `localhost` and not `vercel.app`, you are running an old copy of the program.
@@ -48,7 +44,7 @@ The program found no Pico. Windows must first see the Pico as a serial port:
    - If you see a drive called **RPI-RP2** instead, the Pico is in firmware mode: MicroPython is not installed (or the BOOTSEL button was held).
      Install MicroPython on it from Thonny (Run > Configure interpreter > Install MicroPython), then save `pico_main.py` as `main.py`.
    - If nothing appears, try another cable or USB port.
-3. Close Thonny (it holds the port), unplug and replug, and start the program again with `--serial`.
+3. Close Thonny (it holds the port), unplug and replug, and start `START.bat` again.
 A race that was already signed in when the game page opens waits for the **Start race** button (or the Space bar).
 
 ## Please report
@@ -59,3 +55,4 @@ A race that was already signed in when the game page opens waits for the **Start
 - Anything shown in red or "offline" on the TV, and any message in the black window.
 
 Problems and fixes: see the troubleshooting table in `HANDOVER.md`.
+
